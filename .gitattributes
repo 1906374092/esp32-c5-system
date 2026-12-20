@@ -1,0 +1,9 @@
+*.bin binary
+*.der binary
+*.qga binary
+*.qapp binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.csv -text whitespace=cr-at-eol
+*.sh text eol=lf

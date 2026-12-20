@@ -1,0 +1,11 @@
+# C5, 32 MiB. Preserve this board's original NVS/PHY and factory payloads below 0x9b0000.
+# Only the bootloader, partition table and previously unused space are written by this build.
+# Name,       Type, SubType, Offset,     Size
+phy_init,     data, phy,     0xf000,     0x1000
+otadata,      data, ota,     0x9b0000,   0x2000
+qg_prefs,     data, nvs,     0x9b2000,   0xe000
+nvs,          data, nvs,     0x9c0000,   0x20000
+ota_0,        app,  ota_0,   0xa00000,   8M
+ota_1,        app,  ota_1,   0x1200000,  8M
+model,        data, spiffs,  0x1a00000,  1M
+qg_wall,      data, spiffs,  0x1b00000,  3M

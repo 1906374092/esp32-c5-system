@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1523">
+<link rel="icon" href="data:,">
+<title>栖光 · 无线管理</title>
+<style>
+:root{--bg:#0b1523;--panel:#132336;--line:#26394d;--txt:#f4f8ff;--muted:#a5b8cd;--mint:#80e4d1;--dark:#0d3035;--warn:#ffb4a5;--soft:#21364c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse 70% 530px at 50% -15%,#163340,transparent),var(--bg);color:var(--txt);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;padding:0 22px calc(46px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:.025em}h2{font-size:18px}h3{font-size:16px}small,p,.muted{font-size:14px;color:var(--muted)}
+strong,h1,h2,h3{font-weight:650}
+button,input,.button{appearance:none;border:0;font:inherit;border-radius:12px;color:inherit;background:var(--soft)}
+button,.button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 16px;cursor:pointer;line-height:1.4;transition:background .16s,color .16s;white-space:nowrap;text-decoration:none;font-weight:550}
+button:hover,.button:hover{background:#304a61}
+button:active,.button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #b6f7ed;outline-offset:3px}
+button:disabled,body.busy button{pointer-events:none;opacity:.62;cursor:wait}
+.primary,.primary:hover{background:var(--mint);color:var(--dark)}.primary:hover{background:#acf2e3}
+.plain,.plain:hover{background:none;color:var(--muted)}.plain:hover{color:var(--txt)}
+.red{color:var(--warn);background:#3a2b36}.red:hover{background:#59353e}
+svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+header,main{max-width:1040px;margin:auto}
+.row,header,.brand,.top,.inline,.meta,.nav,.bar,.item,summary,.actions{display:flex;align-items:center;gap:12px}
+header,.row,.bar,.item,summary{justify-content:space-between}
+header{min-height:86px;gap:8px}.brand{font-size:20px;font-weight:650;letter-spacing:.06em;gap:10px}
+.brand svg{width:34px;height:34px;color:var(--mint)}.brand span{padding-left:13px;border-left:1px solid #486076;font-size:14px;font-weight:500;letter-spacing:.06em;color:var(--muted)}
+.top{font-size:14px;gap:14px}.top button{font-size:14px;padding:8px 12px}
+#time{font-variant-numeric:tabular-nums;color:var(--mint)}
+.panel,.hero,#pair{background:var(--panel);border:1px solid var(--line);border-radius:22px}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(112deg,#173547 10%,#184554);border-color:#28465a;padding:29px 33px}
+.scenery{position:absolute;right:0;bottom:0;z-index:-1;width:100%;height:100%;stroke:none;fill:none;pointer-events:none}
+.intro{max-width:490px}.hero h1{font-size:30px;margin:5px 0 11px;letter-spacing:.02em}
+.hero h1 span{font-weight:450;color:#cadbe8;font-size:18px;letter-spacing:0}
+.meta{gap:20px;color:#e0eff9;font-size:14px;flex-wrap:wrap}.inline{gap:7px}
+.connected{color:#a4f2e1;font-size:13px;letter-spacing:.03em}
+.connected:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px #78dfce21;vertical-align:2px}
+#pair{margin:clamp(16px,8vh,110px) auto 24px;max-width:424px;overflow:hidden;box-shadow:0 18px 72px #050d182b}
+#pair .art{height:146px;position:relative;isolation:isolate;background:#173547}
+#pair .scenery{width:166%;height:100%;right:-9%}
+.login{padding:26px 32px 32px}.login h1{margin-bottom:8px}.login p{margin:0 0 22px}.login button,.login a{width:100%}
+#pin{display:block;width:100%;box-shadow:inset 0 0 0 1px #395269;background:#0e1a29;font-weight:600;font-size:28px;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.42em;padding:13px 0 13px .42em;margin:8px 0 16px}
+#pin::placeholder{color:#7891aa}#pairMsg{margin:0;color:var(--warn);overflow-wrap:anywhere}
+#pairMsg:not(:empty){margin-top:15px}
+.hint{color:#97acc2;text-align:center;font-size:13px}
+.nav{border-bottom:1px solid var(--line);margin:20px 0 24px;gap:23px}
+.nav button{position:relative;border-radius:0;min-height:55px;padding:0 5px;font-size:16px}
+.nav .plain[aria-pressed=true]{color:var(--mint)}
+.nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;height:3px;border-radius:3px;background:currentColor;left:0;right:0}
+.nav #refresh{margin-left:auto;font-size:14px}.nav #refresh svg{width:17px}
+.stage{display:grid;grid-template-columns:1fr 286px;align-items:start;gap:20px}
+.panel{min-width:0;overflow:hidden}.bar,summary{padding:19px 22px}.bar{border-bottom:1px solid var(--line)}
+.bar small{font-size:13px}.group{min-width:0}.group>.panel+.panel{margin-top:16px}
+.drop{padding:23px 20px;background:linear-gradient(155deg,#192f41,#142437);border:1px dashed #405e70;text-align:center;border-radius:22px}
+.drop.enter{border-color:var(--mint);background:#1b494d}.badge{width:50px;height:50px;display:grid;place-items:center;margin:0 auto 13px;border-radius:16px;color:var(--mint);background:#21454d}.badge svg{width:26px;height:26px}
+.drop p{font-size:13px;margin:6px auto 18px;line-height:1.7;max-width:222px}.drop button{width:100%}
+aside>.muted{padding:15px 8px 0;line-height:1.7;font-size:13px}
+.item{padding:17px 22px}.item+.item{border-top:1px solid var(--line)}
+.item.selected{background:#183d46;box-shadow:inset 3px 0 var(--mint)}
+.info{flex:1;min-width:0;overflow-wrap:anywhere}.info strong{font-size:16px;display:block;line-height:1.45}.info p{margin-top:2px;line-height:1.5;font-size:13px}
+.info .flag{color:var(--mint)}
+.tile{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;flex:none;background:#224554;color:var(--mint)}
+.tile svg{width:23px;height:23px}.tile.violet{color:#d5befd;background:#382f55}.tile.blue{color:#b3d9ff;background:#243e5b}.tile.sand{color:#ffda9b;background:#483e35}
+.actions{gap:7px}.item button{min-height:40px;font-size:14px;padding:8px 13px}.item button.remove{color:var(--warn);background:none}.item button.remove:hover{background:#442f38}
+.empty{text-align:center;padding:32px 20px;line-height:1.8;font-size:14px}
+summary{cursor:pointer;list-style:none;font-weight:600}summary::-webkit-details-marker{display:none}
+summary small{font-weight:400;margin-left:auto}summary svg{transition:transform .2s}details[open] summary svg{transform:rotate(180deg)}details[open] summary{border-bottom:1px solid var(--line)}
+#transfer>*{min-width:0}
+.browse{padding:13px 16px;flex-wrap:wrap;gap:8px}
+#crumbs{display:flex;flex:1 1 130px;align-items:center;gap:3px;flex-wrap:wrap;min-width:0}
+#crumbs button{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-height:38px;padding:7px 8px;text-align:left;font-size:14px}
+#crumbs button[aria-current]{background:#20444d;color:#a4eddf}
+#crumbs span{color:#7192ad}
+#newDir{font-size:14px;padding:8px 12px;min-height:40px;margin-left:auto}
+#mkdirForm{padding:16px;gap:9px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#folderName{flex:1 1 165px;min-width:0;padding:12px;font-size:16px;background:#0d1a2a;border:1px solid #425d76}
+#mkdirForm .actions{margin-left:auto}
+#target{color:var(--mint);font-weight:500;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
+#dropFile>div{min-width:0}
+#folders:not(:empty)+#fileList:not(:empty){border-top:1px solid var(--line)}
+.folder{width:100%;text-align:left;background:none;border-radius:0;white-space:normal}
+.folder:focus-visible{outline-offset:-3px}.folder>svg{transform:rotate(-90deg);color:var(--muted)}
+.file .info,.folder .info{min-width:0}
+.file .tile{width:38px;height:40px;border-radius:10px}
+.file .info strong{font-weight:550;font-size:15px;white-space:pre-wrap}
+#more{display:flex;margin:5px auto 18px}
+#network{padding:25px;display:flex;align-items:center;gap:18px}
+#network .badge{margin:0;flex:none}#network p{margin:4px 0 0;max-width:630px}#network .info strong{font-size:18px}
+#progress,#feedback{padding:13px 18px;border:1px solid #305354;background:#15333c;border-radius:14px;margin-bottom:18px;color:#bcf8ec;overflow-wrap:anywhere}
+#progress .row{font-size:14px}progress{width:100%;height:7px;display:block;margin-top:9px;accent-color:var(--mint);border-radius:5px}
+#feedback.bad{background:#3e2932;border-color:#66404a;color:#ffd0c5}#feedback{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#feedback button{min-height:34px;color:inherit;padding:6px}
+dialog{color:inherit;background:var(--panel);padding:25px;border:1px solid #345068;width:min(400px,calc(100% - 32px));border-radius:22px;box-shadow:0 15px 90px #02071093}
+dialog::backdrop{background:#040b15b8}dialog p{margin:10px 0 24px;overflow-wrap:anywhere}dialog .actions{justify-content:flex-end}dialog h2{font-size:21px}
+@media(max-width:790px){
+.stage{grid-template-columns:1fr;gap:16px}aside{grid-row:1}.drop{display:flex;gap:13px;align-items:center;text-align:left;padding:16px}.drop .badge{margin:0;width:42px;height:42px;border-radius:14px;flex:none}.drop button{width:auto;flex:none}.drop h2{font-size:16px}.drop p{max-width:none;margin:3px 0 0;line-height:1.45}.drop div:nth-child(2){flex:1}aside>.muted{padding:9px 5px 0}.hero{padding:24px}.hero h1{font-size:26px}
+}
+@media(max-width:590px){
+body{padding-left:14px;padding-right:14px}header{min-height:70px}.brand{font-size:18px;gap:7px}.brand span{font-size:13px;padding-left:9px}.brand svg{width:29px;height:29px}
+.top{gap:10px}.top button{font-size:13px;padding:6px 10px;min-height:38px;border-radius:10px}.top .wide,.top svg,.nav #refresh span{display:none}
+.hero{padding:20px;border-radius:18px}.hero .scenery{width:145%;right:-8%;opacity:.6}.hero h1{font-size:24px}.hero h1 span{font-size:15px}
+.meta{gap:7px 15px;font-size:13px}.meta svg{width:17px}.nav{gap:19px;margin:12px 0 16px}.nav button{font-size:15px;padding:0 1px;gap:6px;min-height:50px}.nav button:not(#refresh) svg{width:17px}.nav #refresh{min-width:32px}
+.panel,.drop{border-radius:17px}.drop{padding:13px;gap:10px}.drop .badge{display:none}.drop h2{font-size:15px}.drop p{font-size:12px}.drop button{font-size:14px;padding:8px 13px}.item,.bar,summary{padding:15px;gap:10px}.bar h2{font-size:16px}
+.item{flex-wrap:wrap}.tile{width:39px;height:39px}.item button{font-size:14px;padding:8px 11px}.info strong{font-size:15px}.item .actions{margin-left:auto}.item .info{min-width:88px}.browse{padding:9px 12px}#crumbs button{padding:7px 5px}#newDir{padding:7px 10px}#target{font-size:13px}
+#network{display:block;padding:20px}#network .badge{margin-bottom:15px}#network button,#network a{width:100%;margin-top:20px}
+.login{padding:22px}#pair{margin-top:4vh}#pair .art{height:123px}.login h1{font-size:23px}
+}
+@media(max-width:375px){.nav{gap:14px}.nav button:not(#refresh) svg,.brand span{display:none}.hero{padding:17px}.item{gap:9px}.item button{padding:8px 10px}#crumbs{flex-basis:115px}#newDir{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="dusk" x1="0" y1="0" x2="0.05" y2="1"><stop stop-color="#122b44"/><stop offset=".63" stop-color="#3e737c"/><stop offset=".8" stop-color="#e4ac82"/><stop offset="1" stop-color="#1c445a"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#173345"/><stop offset=".33" stop-color="#173345" stop-opacity=".95"/><stop offset=".65" stop-color="#173345" stop-opacity=".12"/><stop offset="1" stop-color="#173345" stop-opacity="0"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffdab4" stop-opacity=".46"/><stop offset="1" stop-color="#ffcfad" stop-opacity="0"/></radialGradient>
+<symbol id="lake" viewBox="0 0 1000 210" preserveAspectRatio="xMidYMid slice">
+<path fill="url(#dusk)" d="M0 0h1000v210H0z"/><circle cx="775" cy="91" r="115" fill="url(#glow)"/><circle cx="775" cy="91" r="35" fill="#ffe6bf"/>
+<path d="M480 142l95-33 11 3 47-23 18 14 10-2 42 21 22-6 17 8 25-5 18 4 80-42 29 7 53-26 54 32v96H480z" fill="#426176"/>
+<path fill="#25455c" d="M315 119l15-2 51-25 55 15 38-6 47-25 48 22 27 4 62 37 21-3 29 10 25 8 47 3 56-12 26-14 54-27 34 11 75-41v103H315z"/>
+<path fill="#1b4357" d="M0 154h1000v56H0z"/>
+<path fill="#ffdbab" opacity=".67" d="M732 156h87l-31 2h-27zm19 5h45l-14 2h-27zm11 6h37l-43 2zm21 6l-19 2-9-1zm-18 8h19l-17 1z"/>
+<path fill="#0e263d" d="M0 99l260 3 73-30 57 18 25-1 51 23 32-2 67 25 69 12 21 12 56 3-128 8-134 40H0zm1000-11-32 7-40 26-32 10-19 14-40 11-14 4 48 3 57 8 28 14 44 6z"/>
+<path fill="#12283b" d="M1000 160l-55 3-14-1-43 8-69 7 75 4 29 7 28 22h49z"/>
+<path fill="#c6eced" d="M584 43h2v2h-2zm66-17h1v1h-1zm11 44h2v2h-2zm238-42h2v2h-2zm29 20h1v1h-1zm-85 4h1v1h-1z"/>
+<path fill="url(#fade)" d="M0 0h1000v210H0z"/>
+</symbol>
+<symbol id="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#224853" stroke="none"/><path d="M7 23l7-9 6 7 4-5 5 7m-16 4h11"/><circle cx="21" cy="10" r="3.5" fill="#ffe3aa" stroke="none"/></symbol>
+<symbol id="apps" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="files" viewBox="0 0 24 24"><path d="M3 8V5a1 1 0 0 1 1-1h6l3 3h7a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8zm0 2h18"/></symbol>
+<symbol id="wifi" viewBox="0 0 24 24"><path d="M2 9a16 16 0 0 1 20 0M5.5 12.5a11 11 0 0 1 13 0M9 16a6 6 0 0 1 6 0"/><circle cx="12" cy="19.3" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="refreshIcon" viewBox="0 0 24 24"><path d="M20 5v5h-5m-11 9v-5h5M20 10a8.25 8.25 0 0 0-15-2m-1 6a8.25 8.25 0 0 0 15 2"/></symbol>
+<symbol id="power" viewBox="0 0 24 24"><rect x="2" y="6" rx="2" width="17" height="12"/><path d="M22 10v4"/><rect stroke="none" fill="currentColor" width="10" height="6" x="5.5" y="9" rx="1"/></symbol>
+<symbol id="card" viewBox="0 0 24 24"><path d="M5 8l5-5h9v18H5zM11 6v3m4-3v3"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="fileIcon" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H5V3zM14 3v6h5M9 13h6m-6 4h4"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 3v2m6-2v2m-6 14v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2M9 9h6v6H9z"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 9l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></symbol>
+<symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M4 18l6-6 3 3 3-4 5 5"/></symbol>
+<symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h1m6 0h1m-8 5h1m6 0h1"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><svg><use href="#logo"/></svg>栖光<span>无线管理</span></div>
+<div class="top" id="session" hidden><span id="time" aria-label="剩余时间"></span><button id="logout">退出<span class="wide">管理</span></button></div>
+</header>
+<main>
+<section id="pair">
+<div class="art"><svg class="scenery" aria-hidden="true"><use href="#lake"/></svg></div>
+<div class="login">
+<h1 id="pairTitle">连接你的栖光</h1>
+<p id="instruction">请在设备上打开「设置 → Wi-Fi → 无线管理」，输入屏幕上的 6 位配对码。</p>
+<form id="join" autocomplete="off">
+<label for="pin">配对码</label>
+<input type="text" inputmode="numeric" enterkeyhint="go" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" id="pin" required placeholder="······">
+<button id="link" class="primary">连接设备</button>
+</form>
+<a id="setupLink" class="button primary" href="http://192.168.4.1/" hidden>打开配网页</a>
+<p id="pairMsg" role="status"></p>
+</div>
+</section>
+<p id="hint" class="hint">仅在可信网络中使用，文件直接传到设备。</p>
+<div id="desk" hidden>
+<section class="hero">
+<svg class="scenery" aria-hidden="true"><use href="#lake"/></svg>
+<div class="intro"><div class="connected" id="method"></div><h1>栖光 OS <span id="version"></span></h1>
+<div class="meta"><span class="inline"><svg><use href="#power"/></svg><span id="battery"></span></span>
+<span class="inline"><svg><use href="#card"/></svg><span id="space"></span></span></div></div>
+</section>
+<nav class="nav" aria-label="管理功能">
+<button class="plain" data-page="library" aria-pressed="true"><svg><use href="#apps"/></svg>应用库</button>
+<button class="plain" data-page="transfer" aria-pressed="false"><svg><use href="#files"/></svg>文件管理</button>
+<button class="plain" data-page="network" aria-pressed="false"><svg><use href="#wifi"/></svg>Wi-Fi</button>
+<button class="plain" id="refresh" aria-label="刷新"><svg><use href="#refreshIcon"/></svg><span>刷新</span></button>
+</nav>
+<div id="progress" hidden aria-live="polite"><div class="row"><bdi id="progressName"></bdi><span id="percent"></span></div><progress id="meter" aria-label="传输进度" max="100"></progress></div>
+<div id="feedback" hidden role="status"><span id="message"></span><button class="plain" aria-label="关闭提示" id="dismiss"><svg><use href="#cross"/></svg></button></div>
+<section class="stage" id="library">
+<div class="group">
+<div class="panel"><div class="bar"><h2>独立应用</h2><small id="counts"></small></div>
+<div id="natives"></div></div>
+<details class="panel" id="fixed"><summary>内置应用与文字卡片<small id="fixedCount"></small><svg><use href="#chev"/></svg></summary>
+<div id="readonly"></div></details>
+</div>
+<aside>
+<div id="dropApp" class="drop">
+<div class="badge"><svg><use href="#up"/></svg></div>
+<div><h2>上传安装包</h2><p>拖入已签名的 .qapp 文件，校验后再确认安装或更新。</p></div>
+<button class="primary" id="pickApp">选择安装包</button>
+<input id="appFile" type="file" accept=".qapp" hidden>
+</div>
+<p class="muted">卸载会保留原包和应用数据，可在此重新安装。</p>
+</aside>
+</section>
+<section class="stage" id="transfer" hidden>
+<div class="panel">
+<div class="browse bar">
+<nav id="crumbs" aria-label="当前位置"></nav>
+<button id="newDir" disabled>新建文件夹</button>
+</div>
+<form id="mkdirForm" class="row" hidden>
+<input id="folderName" aria-label="文件夹名称" placeholder="文件夹名称" autocomplete="off" required>
+<div class="actions"><button type="button" id="skipDir" class="plain">取消</button><button type="submit" class="primary">创建并进入</button></div>
+</form>
+<div id="folders"></div><div id="fileList"></div>
+<button id="more" hidden>加载更多</button>
+</div>
+<aside>
+<div id="dropFile" class="drop">
+<div class="badge"><svg><use href="#up"/></svg></div>
+<div><h2>上传到当前目录</h2><p id="target" dir="ltr" aria-live="polite"></p></div>
+<button class="primary" id="pickFile" disabled>选择文件</button>
+<input id="file" type="file" hidden>
+</div>
+<p class="muted">进入文件夹后，选择或拖入一个文件。单个文件最多 32 MiB，不覆盖同名文件。</p>
+</aside>
+</section>
+<section class="panel" id="network" hidden>
+<div class="badge"><svg><use href="#wifi"/></svg></div>
+<div class="info"><strong>设备配网</strong><p id="setupText"></p></div>
+<button id="setup" class="primary">切换到配网热点</button>
+<a href="/" class="button primary" id="hotspot" hidden>打开配网页</a>
+</section>
+</div>
+</main>
+<dialog id="confirm"><h2 id="question"></h2><p id="reason"></p><div class="actions"><button id="cancel">取消</button><button id="yes" class="primary">确认</button></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const pages=[...document.querySelectorAll('[data-page]')];
+const MiB=1048576;
+let token='',state,deadline=0,busy=false,page='library',dir='/',ready=false,offset=0,focusId=0,approve;
+const hash=location.hash.slice(1),onAP=hash==='ap'||(location.hostname==='192.168.4.1'&&location.pathname==='/manage');
+if(hash)history.replaceState(null,'',location.pathname+location.search);
+function node(tag,cls,value){
+ const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;
+}
+function icon(id,shade){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
+ use.setAttribute('href','#'+id);svg.setAttribute('aria-hidden','true');svg.append(use);
+ if(shade===undefined)return svg;
+ const tile=node('span','tile '+shade);tile.append(svg);return tile;
+}
+function button(text,cls,fn){const b=node('button',cls,text);b.onclick=fn;return b}
+function size(n){
+ if(n<1024)return n+' B';
+ for(const [base,unit] of [[1024*MiB,' GiB'],[MiB,' MiB'],[1024,' KiB']])if(n>=base)return +(n/base).toFixed(1)+unit;
+}
+function tell(text,bad=false){
+ $('feedback').hidden=!text;$('feedback').classList.toggle('bad',bad);$('message').textContent=text;
+}
+function closeConfirm(){
+ approve=null;if($('confirm').open)$('confirm').close();
+}
+function reset(text='',setup=false){
+ closeConfirm();token='';state=null;deadline=0;focusId=0;offset=0;dir='/';setReady(false);$('mkdirForm').hidden=true;$('folderName').value='';$('crumbs').replaceChildren();$('folders').replaceChildren();
+ $('desk').hidden=$('session').hidden=true;$('pair').hidden=false;$('hint').hidden=setup;
+ $('instruction').textContent=setup?'扫描设备显示的 Wi-Fi 码，连接热点并保留连接。浏览器未自动弹出时，打开下方配网页。':'请在设备上打开「设置 → Wi-Fi → 无线管理」，输入屏幕上的 6 位配对码。';
+ $('pairTitle').textContent=setup?'连接配网热点':'连接你的栖光';$('join').hidden=setup||onAP;
+ if(onAP&&!setup){$('instruction').textContent='请在热点配网页中重新打开「无线管理」。';$('setupLink').href='/'}
+ $('setupLink').hidden=!setup&&!onAP;$('pin').value='';$('pairMsg').textContent=text;
+ $('natives').replaceChildren();$('readonly').replaceChildren();$('fileList').replaceChildren();tell('');
+}
+function ask(title,reason,label,fn,red=false){
+ if(busy)return;
+ if(typeof $('confirm').showModal!=='function'){
+  if(window.confirm(title+'\n'+reason))run(fn);return;
+ }
+ $('question').textContent=title;$('reason').textContent=reason;$('yes').textContent=label;
+ $('yes').className=red?'red':'primary';approve=fn;$('confirm').showModal();$('cancel').focus();
+}
+$('confirm').oncancel=()=>{approve=null};
+$('cancel').onclick=closeConfirm;
+$('yes').onclick=()=>{const fn=approve;closeConfirm();if(fn)run(fn)};
+$('dismiss').onclick=()=>tell('');
+function tick(){
+ if(!token||!deadline)return;
+ const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+ $('time').textContent='剩余 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ if(!left&&!busy)reset('本次管理已到期，请在设备上重新开启。');
+}
+setInterval(tick,1000);
+async function run(job){
+ if(busy)return;
+ busy=true;tell('');$('pairMsg').textContent='';document.body.classList.add('busy');$('desk').setAttribute('aria-busy','true');
+ try{await job()}catch(e){
+  if(e.status===401&&token)reset(onAP?'请从配网页中重新打开无线管理。':'请在设备上点「重新配对」，获取新的配对码。');
+  else if($('desk').hidden)$('pairMsg').textContent=e.message;
+  else tell(e.message,true);
+ }finally{
+  busy=false;document.body.classList.remove('busy');$('desk').removeAttribute('aria-busy');
+  $('progress').hidden=true;$('link').textContent='连接设备';tick();
+ }
+}
+function request(path,body,fileName,expected=0,absolute){
+ const binary=!!fileName,download=binary&&body===undefined;
+ return new Promise((resolve,reject)=>{
+  const x=new XMLHttpRequest();
+  x.open(body===undefined?'GET':'POST','/m/'+path);
+  x.timeout=binary?480000:25000;
+  x.setRequestHeader('X-QG','1');if(token)x.setRequestHeader('X-QG-Token',token);
+  if(absolute)x.setRequestHeader('X-QG-Path',encodeURIComponent(absolute));
+  if(body!==undefined)x.setRequestHeader('Content-Type',binary?'application/octet-stream':path==='action'?'application/json':'text/plain');
+  if(download)x.responseType='blob';
+  if(binary){
+   $('progress').hidden=false;$('meter').removeAttribute('value');$('percent').textContent='';
+   $('progressName').textContent=(download?'正在下载 ':'正在上传 ')+fileName;
+   (download?x:x.upload).onprogress=e=>{
+    const total=e.lengthComputable?e.total:download?expected:body.size;
+    if(!total)return;const n=Math.min(100,Math.floor(e.loaded*100/total));$('meter').value=n;
+    $('percent').textContent=!download&&n===100?'设备处理中':n+'%';
+   };
+  }
+  x.onerror=x.ontimeout=x.onabort=()=>reject(Error('未收到设备响应，请检查连接并刷新，确认操作结果。'));
+  x.onload=async()=>{
+   const ok=x.status>=200&&x.status<300;
+   if(download&&ok){
+    if(x.response.size!==expected)reject(Error('文件大小发生变化，请刷新后重新下载。'));
+    else resolve(x.response);return;
+   }
+   let result;
+   try{result=JSON.parse(download?await x.response.text():x.responseText)}catch{}
+   if(!ok||!result||result.ok===false){
+    reject(Object.assign(Error(result?.error||'设备返回异常，请刷新后确认结果。'),{status:x.status}));return;
+   }
+   resolve(result);
+  };
+  x.send(body===undefined?null:body);
+ });
+}
+function card(title,detail,id,shade){
+ const item=node('div','item'),info=node('div','info'),name=node('strong','',title);
+ name.dir='auto';info.append(name,node('p','',detail));item.append(icon(id,shade),info);return {item,info};
+}
+function drawApps(){
+ const natives=$('natives'),fixed=$('readonly');natives.replaceChildren();fixed.replaceChildren();
+ const list=state.apps.slice().sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId)||Number(!!b.update)-Number(!!a.update)||a.id-b.id);
+ let count=0,installed=0;
+ for(const app of list){
+  const native=app.kind==='native';
+  const kind=app.id===11?'calc':app.id===12?'chip':app.id===4?'music':app.id===8?'photo':native?'apps':'fileIcon';
+  const {item,info}=card(app.name,app.description,kind,native?(app.id===12?'blue':''):'violet');
+  if(!native){
+   item.append(node('small','',app.installed?'已安装':'未安装'));fixed.append(item);continue;
+  }
+  count++;if(app.installed)installed++;
+  const version=app.version?'v'+app.version+' · ':'';
+  const live=app.update?'可更新到 v'+app.update:app.installed?'已安装':'未安装';
+  info.append(node('p',app.update?'flag':'',version+live));
+  const actions=node('div','actions');
+  function add(key,label,detail,version){
+   const red=key==='uninstall';
+   actions.append(button(label,red?'remove':'primary',()=>ask(label+'「'+app.name+'」？',detail,'确认'+label,async()=>{
+    await request('action',JSON.stringify({id:app.id,action:key,version}));
+    focusId=app.id;await sync();tell('「'+app.name+'」已'+label+'。');
+   },red)));
+  }
+  if(state.sd){
+   if(app.installed&&app.canRemove)add('uninstall','卸载','将关闭当前任务并移除应用图标。原包和数据会保留在 TF 卡中。',app.version);
+   if(app.installed&&app.update)add('update','更新','将从 v'+app.version+' 更新至 v'+app.update+'。请先保存当前工作。',app.update);
+   if(!app.installed&&app.canInstall)add('install','安装','版本 v'+app.version+'。安装完成后可在设备「全部应用」中打开。',app.version);
+  }
+  if(!actions.childElementCount)info.append(node('p','',!state.sd?'请挂载 TF 卡':'请检查卡内原包'));
+  if(app.id===focusId)item.classList.add('selected');
+  item.append(actions);natives.append(item);
+ }
+ if(!count)natives.append(node('p','empty',state.sd?'还没有独立应用，请上传签名安装包。':'请在设备上挂载 TF 卡。'));
+ $('counts').textContent=installed+' / '+count+' 已安装';
+ $('fixed').hidden=count===list.length;$('fixedCount').textContent=(list.length-count)+' 项 · 只读';
+}
+async function sync(){
+ const next=await request('state');
+ if(!Array.isArray(next.apps)||!Number.isFinite(next.left))throw Error('未收到完整的设备信息，请刷新。');
+ state=next;deadline=Date.now()+state.left*1000;tick();
+ const ap=state.mode==='ap';
+ $('method').textContent=ap?'设备热点已连接':'局域网已连接';
+ $('version').textContent=state.version;
+ $('battery').textContent=(state.battery>=0?'电量 '+state.battery+'%':'电量未知')+(state.charging?' · 充电中':'');
+ $('space').textContent=state.sd?'TF 卡可用 '+size(state.free)+' / '+size(state.total):'TF 卡未挂载';
+ $('setup').hidden=ap;$('hotspot').hidden=!ap;
+ $('setupText').textContent=ap?'已接入设备热点。打开配网页，选择附近的 Wi-Fi 并连接。':
+  '切换后设备会暂时断开当前 Wi-Fi。连接设备的专用热点，再从扫描列表选择网络并输入密码。';
+ $('pickApp').disabled=!state.sd;if(!state.sd)setReady(false);
+ drawApps();
+}
+function show(pageName){
+ page=pageName;
+ for(const tab of pages){const on=tab.dataset.page===page;tab.setAttribute('aria-pressed',String(on));$(tab.dataset.page).hidden=!on}
+}
+async function pair(code){
+ if(!/^\d{6}$/.test(code)&&code!=='ap')throw Error('请输入设备上的 6 位配对码。');
+ $('link').textContent='正在连接…';$('pin').value='';
+ const data=await request('pair',code);
+ if(!data.token)throw Error('未收到配对确认，请重试。');
+ token=data.token;
+ try{await sync()}catch(e){reset(e.message);throw e}
+ show('library');$('pair').hidden=$('hint').hidden=true;$('desk').hidden=$('session').hidden=false;
+}
+$('join').onsubmit=e=>{e.preventDefault();run(()=>pair($('pin').value.trim()))};
+$('pin').oninput=()=>{$('pin').value=$('pin').value.replace(/\D/g,'').slice(0,6)};
+$('logout').onclick=()=>run(async()=>{try{await request('logout','1')}finally{reset('本次连接已结束。')}});
+$('setup').onclick=()=>ask('切换到配网热点？','无线管理连接将中断。请在设备旁操作，以便扫描新的热点二维码。','切换热点',async()=>{
+ await request('setup','1');reset('',true);
+});
+pages.forEach(t=>t.onclick=()=>run(async()=>{show(t.dataset.page);if(page==='transfer')await listFiles()}));
+$('refresh').onclick=()=>run(async()=>{focusId=0;await sync();if(page==='transfer')await listFiles()});
+function setReady(ok){
+ ready=ok;$('pickFile').disabled=$('newDir').disabled=!ok;
+ $('target').textContent=ok?dir:'等待目录就绪';
+}
+function fullPath(folder,name){
+ if(!name||/[. ]$|[\\/:*?"<>|\x00-\x1f\x7f]/.test(name)||new TextEncoder().encode(name).length>255)
+  throw Error('名称不能以点或空格结尾，不能包含路径分隔符等特殊字符，最长 255 个 UTF-8 字节。');
+ return (folder==='/'?'':folder)+'/'+name;
+}
+function crumbs(){
+ const bar=$('crumbs');bar.replaceChildren();
+ const parts=dir==='/'?[]:dir.slice(1).split('/');
+ for(let i=0;i<=parts.length;i++){
+  const parent='/'+parts.slice(0,i).join('/');
+  if(i)bar.append(node('span','','›'));
+  const b=button(i?parts[i-1]:'TF 卡','plain',()=>run(()=>listFiles(false,parent)));
+  if(parent===dir)b.setAttribute('aria-current','location');
+  bar.append(b);
+ }
+}
+function directoryRow(name,absolute){
+ const row=button('','item file folder',()=>run(()=>listFiles(false,absolute)));
+ const info=node('span','info'),label=node('strong','',name);label.dir='auto';info.append(label);
+ row.append(icon('files','sand'),info,icon('chev'));return row;
+}
+function fileRow(f,absolute){
+ const {item}=card(f.name,size(f.size),/\.mp3$/i.test(f.name)?'music':/\.jpe?g$/i.test(f.name)?'photo':'fileIcon','blue');
+ item.classList.add('file');
+ const get=button('下载','',()=>run(async()=>{
+  const blob=await request('get',undefined,f.name,f.size,absolute);
+  const a=node('a');a.download=f.name;a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);tell('已将「'+f.name+'」交给浏览器保存。');
+ }));
+ get.setAttribute('aria-label','下载 '+f.name);item.append(get);return item;
+}
+async function listFiles(append=false,path=dir){
+ const list=$('fileList'),folders=$('folders');
+ if(!append){
+  setReady(false);dir=path;offset=0;crumbs();list.replaceChildren();folders.replaceChildren();
+  $('mkdirForm').hidden=true;$('folderName').value='';
+ }
+ $('more').hidden=true;
+ if(!state.sd){list.append(node('p','empty','请在设备上挂载 TF 卡。'));return}
+ try{
+  const data=await request('files?offset='+offset,undefined,null,0,path);
+  if(!Array.isArray(data.files)||data.more&&!(Number.isSafeInteger(data.next)&&data.next>offset))throw Error('目录数据不完整，请刷新重试。');
+  const rows=data.files.map(f=>{
+   const child=fullPath(path,f.name);
+   return f.dir?[folders,directoryRow(f.name,child)]:[list,fileRow(f,child)];
+  });
+  for(const [group,row] of rows)group.append(row);
+  offset=data.next;$('more').hidden=!data.more;setReady(true);
+  if(!folders.childElementCount&&!list.childElementCount&&!data.more)list.append(node('p','empty','这个文件夹是空的。'));
+ }catch(e){
+  $('more').hidden=!append;
+  if(!append){$('target').textContent='当前目录不可用';list.append(node('p','empty','读取失败，请点上方路径返回或刷新。'))}
+  throw e;
+ }
+}
+$('more').onclick=()=>run(()=>listFiles(true));
+$('newDir').onclick=()=>{if(!ready||busy)return;$('mkdirForm').hidden=false;$('folderName').focus()};
+$('skipDir').onclick=()=>{$('mkdirForm').hidden=true;$('folderName').value=''};
+$('mkdirForm').onsubmit=e=>{
+ e.preventDefault();
+ return run(async()=>{
+  if(!ready||!state?.sd||page!=='transfer')throw Error('请先打开可用的目录。');
+  const child=fullPath(dir,$('folderName').value);
+  await request('mkdir','',null,0,child);
+  await listFiles(false,child);tell('已创建并进入 '+child);
+ });
+};
+async function upload(file,app,destination=dir){
+ if(!state?.sd)throw Error('请先在设备上挂载 TF 卡。');
+ if(app){
+  if(!/\.qapp$/i.test(file.name)||file.size<105||file.size>131240)throw Error('请选择有效的 .qapp 安装包。');
+  const result=await request('upload',file,file.name);
+  focusId=result.id;await sync();
+  const current=state.apps.find(a=>a.id===result.id);
+  if(current?.installed&&current.version===result.version)tell('「'+current.name+'」已安装 v'+result.version+'，无需重复安装。');
+  else tell('已校验 v'+result.version+' 安装包。请在高亮的应用中确认'+(result.update?'更新':'安装')+'。');
+ }else{
+  if(file.size>32*MiB)throw Error('文件大于 32 MiB，请选择较小的文件。');
+  if(!ready||dir!==destination||page!=='transfer')throw Error('上传目录不可用或已改变，请重新选择文件。');
+  await request('put',file,file.name,0,fullPath(dir,file.name));
+  await sync();await listFiles();tell('「'+file.name+'」已传到 '+dir);
+ }
+}
+function picker(app){
+ const drop=$(app?'dropApp':'dropFile'),input=$(app?'appFile':'file');
+ let selected;
+ $(app?'pickApp':'pickFile').onclick=()=>{if(!busy&&(app||ready)){selected=dir;input.click()}};
+ input.onchange=()=>{const file=input.files[0];input.value='';if(file)run(()=>upload(file,app,selected))};
+ drop.ondragover=e=>{e.preventDefault();if(!busy)drop.classList.add('enter')};
+ drop.ondragleave=()=>drop.classList.remove('enter');
+ drop.ondrop=e=>{
+  e.preventDefault();drop.classList.remove('enter');
+  const files=e.dataTransfer.files;
+  if(files.length===1)run(()=>upload(files[0],app));else tell('每次请选择一个文件。',true);
+ };
+}
+picker(true);picker(false);
+if(onAP){reset();run(()=>pair('ap'))}else if(/^\d{6}$/.test(hash))run(()=>pair(hash));
+</script>
+</body>
+</html>

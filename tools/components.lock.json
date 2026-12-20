@@ -1,0 +1,95 @@
+{
+  "waveshare": {
+    "commit": "a39067a9b897f54c2b8dccb597542caa4e826349",
+    "file": "wave.tar.gz",
+    "url": "https://codeload.github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/tar.gz/a39067a9b897f54c2b8dccb597542caa4e826349",
+    "sha256": "26cc6f3bf443ab3a3e3452a98de25324ea90b29921395f87d633f10d8e483446"
+  },
+  "components": {
+    "esp_video": {
+      "version": "2.5.0",
+      "file": "esp_video-2.5.0.zip",
+      "url": "https://components-file.espressif.com/components/espressif/esp_video/2.5.0/espressif__esp_video-v2.5.0.zip",
+      "sha256": "2d70fe7444b6b4d15a048a56a502d3c01a8802a5d9482815e1d2b691b19d8ab9",
+      "tree_sha256": "957268dc20c281e23e176a53ae062fc2e8caa6628e6a85eb2b1acddc87f2f296"
+    },
+    "esp_audio_codec": {
+      "version": "2.5.0",
+      "file": "esp_audio_codec-2.5.0.zip",
+      "url": "https://components-file.espressif.com/components/espressif/esp_audio_codec/2.5.0/espressif__esp_audio_codec-v2.5.0.zip",
+      "sha256": "a3fd27962c8e83fc35fc084d2195c5945d276896d15c2ac4dad0fe084b87e1a8",
+      "tree_sha256": "ac4f837ac54acdb384eca7da5d8aae0b0433b02b29345523fbd7ca388c3921ae"
+    },
+    "esp_new_jpeg": {
+      "version": "1.0.2",
+      "file": "esp_new_jpeg-1.0.2.zip",
+      "url": "https://components-file.espressif.com/components/espressif/esp_new_jpeg/1.0.2/espressif__esp_new_jpeg-v1.0.2.zip",
+      "sha256": "8e2e3b728db2b21bdeb1d406a3e9eb8c63a23b2ea412c170f5ee765f5e03cacb",
+      "tree_sha256": "663159c752c43762720778d42d614ef6733cf1e55d1c348cb5d67305ff992db0"
+    },
+    "esp_codec_dev": {
+      "version": "1.5.11",
+      "file": "esp_codec_dev-1.5.11.zip",
+      "url": "https://components-file.espressif.com/components/espressif/esp_codec_dev/1.5.11/espressif__esp_codec_dev-v1.5.11.zip",
+      "sha256": "4e0f3d70731b08e266aa2d2af0dabf7950435892ed1bffb0168c4a11c1832621",
+      "tree_sha256": "f59ce252e27df6984d791d1a06442b8a9b6af3b90e006379e6bdb9e3942cdf47"
+    },
+    "esp_audio_effects": {
+      "version": "1.3.0~1",
+      "file": "esp_audio_effects-1.3.0~1.zip",
+      "url": "https://components-file.espressif.com/components/espressif/esp_audio_effects/1.3.0~1/espressif__esp_audio_effects-v1.3.0_1.zip",
+      "sha256": "d8e98cb6be94983d25cb705e05889b5e47217cd8c57b94f6ed7e349ea38bd61d",
+      "tree_sha256": "8631831ad0f5a3cd20dc6e25455792cccab059b28266275ae9f978829a57ae1e"
+    },
+    "esp_websocket_client": {
+      "version": "1.6.1",
+      "file": "esp_websocket_client-1.6.1.zip",
+      "url": "https://components-file.espressif.com/components/espressif/esp_websocket_client/1.6.1/espressif__esp_websocket_client-v1.6.1.zip",
+      "sha256": "bae96290957b62d0dc5ac0b0b063d5c47fc8e9e40dd4faef1f92266ce1f31f1f",
+      "tree_sha256": "b0e2519d239cf51cfe150738f9d527329fb06f8d7736e87a8f0a5cdef8a79241"
+    },
+    "esp_sccb_intf": {
+      "version": "0.0.5",
+      "file": "esp_sccb_intf-0.0.5.zip",
+      "url": "https://components-file.espressif.com/components/espressif/esp_sccb_intf/0.0.5/espressif__esp_sccb_intf-v0.0.5.zip",
+      "sha256": "63c6e0ecd6996e4e5c003dd84269a9ce11bca044713c53975ad1af398e2c33bd",
+      "tree_sha256": "45cf715bb007421addff984b1f55e6e7a22f4b1876a8481622d45ae9ec693d60"
+    },
+    "cmake_utilities": {
+      "version": "0.5.3",
+      "file": "cmake_utilities-0.5.3.zip",
+      "url": "https://components-file.espressif.com/components/espressif/cmake_utilities/0.5.3/espressif__cmake_utilities-v0.5.3.zip",
+      "sha256": "b80ba7ac010bf76c392021586a3e0e0e7ed9c52fcdb970145d2c42dbb198b136",
+      "tree_sha256": "c24c62923db442cdf2cdd36ab183f503bc6f8b1adf659ad4935468c172f54f73"
+    },
+    "espressif__gmf_fft": {
+      "version": "1.0.0",
+      "file": "gmf_fft-1.0.0.zip",
+      "url": "https://components-file.espressif.com/components/espressif/gmf_fft/1.0.0/espressif__gmf_fft-v1.0.0.zip",
+      "sha256": "18db9f0121555db3e0f0ac0410ad69d1f1130df65c9d47fd25e57a3824dd8c7c",
+      "tree_sha256": "1fbda96b32eb5468ccd467ee5af5b5f341bce8ef05da7525fe3d3945d9bd8c24"
+    },
+    "esp_cam_sensor": {
+      "version": "2.1.0",
+      "source": "espressif__esp_cam_sensor",
+      "tree_sha256": "3491dec96f7f31fddcc51b64c9b14789cc9b99c3a30acc079cc6701aafd1d1f2"
+    },
+    "esp_xiaozhi": {
+      "version": "0.1.1",
+      "source": "esp_xiaozhi",
+      "tree_sha256": "ddf59a8dba6496e27f29c82c73c305d80e6cec3045d9de762b6811f27bd7aa94"
+    },
+    "mcp-c-sdk": {
+      "version": "2.0.1",
+      "source": "mcp-c-sdk",
+      "tree_sha256": "7b530ebe0eb36ee00ebc8a090a6bb6d80bab8ebc63a91da0f58ecc2ccb8137f1"
+    },
+    "elf_loader": {
+      "version": "2.1.0",
+      "file": "elf_loader-2.1.0.zip",
+      "url": "https://components-file.espressif.com/components/espressif/elf_loader/2.1.0/espressif__elf_loader-v2.1.0.zip",
+      "sha256": "525a778528a2c962807b38e9c6ca5631de5e717a07f786a2040971b1e8dfff06",
+      "tree_sha256": "a469daa79fea56d8ae2f2e2595492a89921118004271a19b8c8a560b791a6274"
+    }
+  }
+}

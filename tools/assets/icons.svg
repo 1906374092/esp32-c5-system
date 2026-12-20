@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="500" viewBox="0 0 50 500">
+  <defs>
+    <clipPath id="icon"><rect width="50" height="50" rx="14"/></clipPath>
+    <linearGradient id="ds-voice" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#9281ff"/><stop offset="1" stop-color="#5042ed"/></linearGradient>
+    <linearGradient id="ds-today" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f0f4fc"/></linearGradient>
+    <linearGradient id="ds-focus" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#ffb048"/><stop offset="1" stop-color="#ff572b"/></linearGradient>
+    <linearGradient id="ds-music" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#ff7a8e"/><stop offset="1" stop-color="#f51e52"/></linearGradient>
+    <linearGradient id="ds-weather" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#68dfff"/><stop offset="1" stop-color="#2377f3"/></linearGradient>
+    <linearGradient id="ds-settings" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#bdccdf"/><stop offset="1" stop-color="#687895"/></linearGradient>
+    <linearGradient id="ds-camera" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#e5e7ed"/><stop offset="1" stop-color="#939fb6"/></linearGradient>
+    <linearGradient id="ds-gallery" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f3f7ff"/></linearGradient>
+    <linearGradient id="ds-calc" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#44506b"/><stop offset="1" stop-color="#19243c"/></linearGradient>
+    <linearGradient id="ds-info" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#4bdcca"/><stop offset="1" stop-color="#039d9b"/></linearGradient>
+    <linearGradient id="ds-y" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#fff182"/><stop offset="1" stop-color="#ffac20"/></linearGradient>
+    <linearGradient id="ds-c" x1=".28" x2=".65" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d7ecff"/></linearGradient>
+  </defs>
+  <g transform="translate(0 0)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-voice)"/>
+    <path d="M8 24C8 14 16 9 25 9s17 5 17 15-8 16-17 16a27 27 0 0 1-6-.7l-8 3 1.3-7C9.5 32.1 8 28.3 8 24" fill="#fff"/>
+    <rect x="14.5" y="17.5" width="21" height="13" rx="6.5" fill="#6457f3"/>
+    <path stroke="#fcfcff" stroke-width="2.8" stroke-linecap="round" d="M21 22.6v3m8-3v3"/>
+  </g>
+  <g transform="translate(0 50)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-today)"/>
+    <path fill="#ff6047" d="M0 0h50v14H0z"/>
+   <circle cx="16.25" cy="7.6" r="2.1" fill="white"/>
+    <circle cx="33.75" cy="7.6" r="2.1" fill="white"/>
+   <g fill="#374365">
+    <circle cx="13.5" cy="23" r="2.45"/>
+    <circle cx="25" cy="23" r="2.45"/>
+    <circle cx="36.5" cy="23" r="2.45"/>
+    <circle cx="13.5" cy="31.5" r="2.45"/>
+    <circle cx="13.5" cy="40" r="2.45"/>
+   </g>
+   <path d="M23.5 35.2l5 5 10-10.5" stroke="#e94c4e" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(0 100)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-focus)"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round">
+    <circle cx="25" cy="27" r="13.6" stroke-width="3.4"/>
+    <path d="M21.8 7.5h6.4M36 15l3-3" stroke-width="3.1"/>
+    <path d="m25 27 6-7" stroke-width="2.8"/>
+    </g>
+    <circle fill="#fff" cx="25" cy="27" r="2.7"/>
+  </g>
+  <g transform="translate(0 150)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-music)"/>
+    <path fill="#fff" d="M18 15q0-2 2-2.5L36 9q2-.4 2 2v21c0 6-12 9-12 2.5 0-3.5 3-4.6 8.4-5.6v-12l-13 2.9V36c0 6.8-12 9-12 2.1 0-3.4 3.3-4.8 8.6-5.8Z"/>
+  </g>
+  <g transform="translate(0 200)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-weather)"/>
+    <circle cx="31.5" cy="18" r="10.5" fill="url(#ds-y)"/>
+    <path d="M13 41a8 8 0 0 1-1-16 12 12 0 0 1 23-1 8.6 8.6 0 1 1 2 17Z" fill="url(#ds-c)"/>
+  </g>
+  <g transform="translate(0 250)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-settings)"/>
+    <circle cx="25" cy="25" r="18.3" fill="#354966"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(0 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(30 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(60 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(90 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(120 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(150 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(180 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(210 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(240 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(270 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(300 25 25)" fill="#e5efff"/>
+    <rect x="22.6" y="8" width="4.8" height="6" rx="1.1" transform="rotate(330 25 25)" fill="#e5efff"/>
+    <circle cx="25" cy="25" r="11" fill="none" stroke="#e5efff" stroke-width="5"/>
+    <circle cx="25" cy="25" r="5" fill="#b0c1dd"/>
+  </g>
+  <g transform="translate(0 300)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-camera)"/>
+    <rect x="7" y="14" width="36" height="25" rx="6" fill="#182538"/>
+    <rect x="17" y="10" width="16" height="9" rx="3" fill="#182538"/>
+    <circle cx="25" cy="26.5" r="10" fill="#ecf2fc"/>
+    <circle cx="25" cy="26.5" r="7" fill="#354968"/>
+    <circle cx="27" cy="24" r="3" fill="#71aeef"/>
+  </g>
+  <g transform="translate(0 350)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-gallery)"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(0 25 25)" fill="#f89428" opacity=".9"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(45 25 25)" fill="#fbc81b" opacity=".9"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(90 25 25)" fill="#8ecc37" opacity=".9"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(135 25 25)" fill="#1bbd96" opacity=".9"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(180 25 25)" fill="#40a5ff" opacity=".9"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(225 25 25)" fill="#716be7" opacity=".9"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(270 25 25)" fill="#e44baf" opacity=".9"/>
+    <rect x="19.7" y="5.6" width="10.6" height="17.8" rx="5.3" transform="rotate(315 25 25)" fill="#fe5656" opacity=".9"/>
+  </g>
+  <g transform="translate(0 400)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-calc)"/>
+    <rect x="9" y="8" width="32" height="11" rx="4" fill="#d4e4fb"/>
+    <rect x="31" y="22" width="10" height="19" rx="5" fill="#ffac4b"/>
+    <circle fill="#fff" cx="13.5" cy="26" r="4.35"/>
+    <circle fill="#fff" cx="24.5" cy="26" r="4.35"/>
+    <circle fill="#fff" cx="13.5" cy="37" r="4.35"/>
+    <circle fill="#fff" cx="24.5" cy="37" r="4.35"/>
+  </g>
+  <g transform="translate(0 450)" clip-path="url(#icon)">
+    <rect width="50" height="50" fill="url(#ds-info)"/>
+    <g stroke="#fff" stroke-width="3.1" fill="none" stroke-linecap="round">
+    <rect x="13" y="13" width="24" height="24" rx="5"/>
+    <path d="M19 8v4m6-4v4m6-4v4" transform="rotate(0 25 25)"/>
+    <path d="M19 8v4m6-4v4m6-4v4" transform="rotate(90 25 25)"/>
+    <path d="M19 8v4m6-4v4m6-4v4" transform="rotate(180 25 25)"/>
+    <path d="M19 8v4m6-4v4m6-4v4" transform="rotate(270 25 25)"/>
+    </g>
+    <rect x="20" y="20" width="10" height="10" rx="2.7" fill="white"/>
+  </g>
+</svg>

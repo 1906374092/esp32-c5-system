@@ -1,0 +1,4 @@
+event,passed,elapsed_ms,ui_loop_iterations
+INFO_OK,1,23,0
+TF_OK,1,227,21
+HTTP_OK,1,2532,309
