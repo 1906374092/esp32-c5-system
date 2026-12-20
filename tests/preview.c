@@ -222,6 +222,7 @@ int main(int argc, char **argv)
     lv_display_set_flush_cb(display, flush);
     static const ui_platform_t callbacks = { .rotate = rotate, .backlight = backlight, .paint = paint };
     qg_preview_init(&info);
+    if(getenv("QG_EXTERNAL_POWER"))info.external_power=true;
     if(getenv("QG_FULL_LIBRARY"))info.sd_ok=true;
     ui_init(&model, &callbacks, now_ms);
     wait_ms(256);

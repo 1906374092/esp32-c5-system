@@ -3,7 +3,7 @@
 #include <time.h>
 
 typedef struct {
-    bool rtc_valid, fault, sd_checked, sd_ok, sd_tested, charging;
+    bool rtc_valid, fault, sd_checked, sd_ok, sd_tested, charging, external_power;
     struct tm local;
     int battery;
     uint8_t flash_mb, ram_mb;
@@ -14,6 +14,7 @@ typedef struct {
 /* All callbacks run on the display task. Coordinates use the current logical orientation. */
 typedef void (*ui_scanline_t)(uint16_t *dst,int x,int y,int width);
 void ui_render_idle(void);
+unsigned ui_poll_ms(void);
 void ui_capture(int x,int y,int width,int height,const uint16_t *pixels);
 typedef struct {
     bool (*rotate)(bool landscape);

@@ -37,6 +37,7 @@ bool board_rtc_set_if_invalid(const struct tm *value);
 // -1 if no battery is present or the reading is unavailable.
 int board_battery_percent(void);
 bool board_charging(void);
+bool board_external_power(void);
 
 #ifdef __cplusplus
 }

@@ -116,6 +116,12 @@ if (mode !== 'images') {
             '--no-compress','--no-kerning','--format','lvgl','--lv-include','lvgl.h',
             '--symbols',[...han].join(''),'-o',fallback]);
         emit('qg_han.c',readFileSync(fallback,'utf8').replace(/^ \* Opts: .*$/m,' * Noto Sans SC Medium. OFL 1.1. See OFL.txt.'));
+        for(const size of [90,124]){
+            const filename='qg_'+size+'.c', out=join(temp,filename);
+            cmd(process.env.LV_FONT_CONV??'lv_font_conv',['--font',font,'--size',String(size),'--bpp','4',
+                '--no-compress','--no-kerning','--format','lvgl','--lv-include','lvgl.h','--symbols','0123456789:-','-o',out]);
+            emit(filename,(readFileSync(out,'utf8').trimEnd()+'\n').replace(/^ \* Opts: .*$/m,' * Noto Sans SC Medium. OFL 1.1. See OFL.txt.'));
+        }
         for(const size of [14,18,24]) {
             const filename='qg_'+size+'.c', out=join(temp,filename);
             cmd(process.env.LV_FONT_CONV??'lv_font_conv', ['--font',font,'--size',String(size),'--bpp','4',

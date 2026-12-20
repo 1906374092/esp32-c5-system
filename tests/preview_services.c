@@ -8,9 +8,19 @@
 #include "qg_ble.h"
 #include "qg_media.h"
 #include "shell_ui.h"
-#include <stdio.h>
+#include "qg_link.h"
 #include <stdlib.h>
 #include <string.h>
+bool qg_link_state(qg_link_state_t *out){
+    *out=(qg_link_state_t){0};
+    if(!getenv("QG_LINK_PREVIEW"))return false;
+    out->flags=QG_CONTROL|QG_CLIPS|QG_NOTIFY;out->link=1;out->volume=56;
+    strcpy(out->title,"Coastline");strcpy(out->artist,"Mira Lin");out->dur=223;out->pos=72;
+    strcpy(out->clip[0],"栖光 · 桌面");out->revision=1;
+    return true;
+}
+uint32_t qg_link_send(uint8_t id,uint32_t arg){(void)id;(void)arg;return 0;}
+#include <stdio.h>
 
 #define SET(dst,value) snprintf((dst),sizeof(dst),"%s",(value))
 static bool demo,mounted=true;

@@ -82,6 +82,13 @@ int board_battery_percent(void)
     return percent;
 }
 
+// AXP2101 STATUS1.VBUS_GOOD and STATUS2.VBUS_NOT_PRESENT. Full batteries stop charging.
+bool board_external_power(void)
+{
+    uint8_t status[2];
+    return pmu && reg_read(pmu,0,status,2)==ESP_OK && (status[0]&32) && !(status[1]&8);
+}
+
 bool board_charging(void)
 {
     // AXP2101 STATUS2, charging direction, as used by XPowersAXP2101::isCharging.
@@ -120,11 +127,23 @@ bool board_rtc_read(struct tm *out)
     return true;
 }
 
+#ifdef QG_PULSE_TEST
+static int last_duty=-1;
+int board_pwm_sent(void){return last_duty;}
+int board_pwm_test(void){
+    uint8_t raw;
+    return exio&&reg_read(exio,EXIO_PWM,&raw,1)==ESP_OK?raw:-1;
+}
+#endif
+
 void board_brightness(uint8_t percent)
 {
     if (!exio) return;
     if (percent > 100) percent = 100;
     esp_err_t err = reg_write(exio, EXIO_PWM, percent * 255U / 100);
+#ifdef QG_PULSE_TEST
+    last_duty=err==ESP_OK?(int)(percent*255U/100):-1;
+#endif
     if (err != ESP_OK) ESP_LOGW(TAG, "Backlight PWM: %s", esp_err_to_name(err));
 }
 

@@ -23,7 +23,7 @@ struct MenuApp: App {
 
 private struct LinkPanel: View {
     @ObservedObject var model:Companion
-    @State private var setup=false
+    @State private var page=0
     @State private var ip=""
     @State private var confirm=false
     @Environment(\.colorScheme) var scheme
@@ -52,11 +52,18 @@ private struct LinkPanel: View {
                     Button(model.paused ? "继续":"暂停"){model.pause()}.help("暂停时立即释放串口，供烧录或调试使用")
                 }
             }.padding(12).background(.blue.opacity(scheme == .light ? 0.08 : 0.15),in:RoundedRectangle(cornerRadius:13))
-            Picker("页面",selection:$setup){
-                Text("同步").tag(false)
-                Text("连接与设置").tag(true)
+            Picker("页面",selection:$page){
+                Text("同步").tag(0)
+                Text("快捷键").tag(1)
+                Text("权限").tag(2)
+                Text("连接与设置").tag(3)
             }.pickerStyle(.segmented).labelsHidden()
-            if setup {settings} else {dashboard}
+            switch page {
+            case 1: keys
+            case 2: permissions
+            case 3: settings
+            default: dashboard
+            }
             if !model.warning.isEmpty {
                 Text(model.warning).foregroundStyle(.orange).font(.callout).fixedSize(horizontal:false,vertical:true)
             }
@@ -67,12 +74,12 @@ private struct LinkPanel: View {
                 Spacer()
                 Button("退出伴侣"){model.release();NSApp.terminate(nil)}.keyboardShortcut("q")
             }
-        }.padding(16).frame(width:352).toggleStyle(.switch).controlSize(.small)
+        }.padding(16).frame(width:392).toggleStyle(.switch).controlSize(.small)
         .onAppear {ip=model.address}
         .confirmationDialog("移除此 Mac 保存的设备配对？",isPresented:$confirm) {
             Button("移除配对",role:.destructive){model.forget();ip=""}
             Button("取消",role:.cancel){}
-        }message:{Text("会停用无线与 Codex 数据源。在栖光端也需撤销，之后才能重新配对。")}
+        }message:{Text("会停用无线、控制和个人数据源。在栖光端也需撤销，之后才能重新配对。")}
     }
     private func setting(_ key:ReferenceWritableKeyPath<Companion,Bool>)->Binding<Bool>{
         Binding(get:{model[keyPath:key]},set:{v in model[keyPath:key]=v;model.preferences()})
@@ -94,7 +101,7 @@ private struct LinkPanel: View {
             if model.allowEvents || model.allowLimits {
                 Text(model.codexStatus).font(.callout).foregroundStyle(.secondary).lineLimit(3)
             }
-            Text("仅在对应仪表盘打开时采样。Codex 从本机近期记录提取数值和状态，不保存或传输对话正文。锁屏时隐藏任务和额度。")
+            Text("仪表盘、桌面和待机页按需采样。Codex 仅同步数值和状态，不传输对话。锁屏时隐藏任务和额度。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             if let note=Bundle.main.url(forResource:"README",withExtension:"md",subdirectory:"Codex") {
                 Button("区间均速与实时估算说明"){
@@ -103,6 +110,70 @@ private struct LinkPanel: View {
             }
             Divider()
             row("sun.max","USB 接电时仪表盘常亮",\.keepAwake,.orange)
+        }
+    }
+    private func controlToggle(_ symbol:String,_ title:String,_ key:ReferenceWritableKeyPath<Companion,Bool>,_ color:Color)->some View {
+        Toggle(isOn:Binding(get:{model[keyPath:key]},set:{model[keyPath:key]=$0;model.controlPreferences()})){
+            HStack(spacing:8){
+                Image(systemName:symbol).foregroundStyle(color).font(.system(size:14,weight:.medium)).frame(width:20)
+                Text(title).font(.body)
+                Spacer()
+            }
+        }.padding(.vertical,2)
+    }
+    private var keys:some View {
+        VStack(alignment:.leading,spacing:10){
+            Picker("快捷台",selection:Binding(get:{model.profile},set:{model.profile=$0;model.controlPreferences()})){
+                Text("开发").tag(0)
+                Text("日常").tag(1)
+                Text("会议").tag(2)
+            }.pickerStyle(.segmented).labelsHidden()
+            LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:8){
+                ForEach(0..<8,id:\.self){ index in
+                    let id=model.decks[model.profile][index]
+                    let current=MacAction(rawValue:id) ?? .terminal
+                    Menu {
+                        ForEach(1...24,id:\.self){ item in
+                            if let command=MacAction(rawValue:item){
+                                Button{model.assign(item,to:index)}label:{
+                                    Label(command.title,systemImage:id==item ? "checkmark":command.symbol)
+                                }
+                            }
+                        }
+                    } label:{
+                        HStack(spacing:6){
+                            Text(String(format:"%02d",index+1)).foregroundStyle(.secondary).font(.caption2).monospacedDigit()
+                            Image(systemName:current.symbol).foregroundStyle(.teal).frame(width:18)
+                            Text(current.title).lineLimit(1)
+                            Spacer(minLength:1)
+                            Image(systemName:"chevron.down").foregroundStyle(.secondary).font(.caption2)
+                        }.padding(9).contentShape(Rectangle())
+                    }.menuStyle(.borderlessButton).menuIndicator(.hidden)
+                     .background(Color.secondary.opacity(0.09),in:RoundedRectangle(cornerRadius:9))
+                     .accessibilityLabel("第 \(index+1) 个快捷键，\(current.title)")
+                }
+            }
+            if !model.allowControls {
+                Button("前往权限页启用快捷控制"){page=2}.buttonStyle(.link)
+            } else {
+                Text(model.controlMessage.isEmpty ? "选择已有操作会交换两个键位，修改后自动保存。" : model.controlMessage)
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
+            Text("构建与会议按键调用本机同名快捷指令，例如「栖光运行构建」「栖光麦克风」。请先在“快捷指令”中创建。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+        }
+    }
+    private var permissions:some View {
+        VStack(alignment:.leading,spacing:9){
+            controlToggle("command","允许快捷控制",\.allowControls,.teal)
+            controlToggle("doc.on.clipboard","同步最近三条短文本",\.allowClips,.purple).disabled(!model.allowControls)
+            controlToggle("music.note","同步音乐播放信息",\.allowPlaying,.pink)
+            controlToggle("bell","任务和操作结果通知",\.allowNotices,.orange)
+            controlToggle("macwindow.on.rectangle","跟随前台应用切换快捷台",\.followApp,.blue)
+            Text("仅响应已配对设备的预设按键，锁屏时暂停。截屏、锁屏和显示桌面需辅助功能权限，播放控制需自动化权限。同时开启任务事件和通知后，后台也会读取任务状态。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            Text("剪贴板为单独授权，仅在快捷台打开时读取。预览会出现在设备上，请勿复制敏感内容。记录仅暂存在内存中。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         }
     }
     private var settings:some View {

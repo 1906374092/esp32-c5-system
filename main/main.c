@@ -483,6 +483,7 @@ static void diagnostic_tick(int64_t now)
 #ifdef QG_RENDER_TEST
 #include "../tests/render_device.inc"
 #ifdef QG_PULSE_TEST
+#include "../tests/sundial_device.inc"
 #include "../tests/pulse_device.inc"
 #endif
 #ifdef QG_SERVICE_TEST
@@ -496,7 +497,7 @@ void app_main(void)
 {
     uint32_t flash=0;
     esp_flash_get_size(esp_flash_default_chip,&flash);
-    ESP_LOGI(TAG,"Qiguang OS 0.15.0 | flash=%lu PSRAM=%u",(unsigned long)flash,esp_psram_get_size());
+    ESP_LOGI(TAG,"Qiguang OS 0.19.0 | flash=%lu PSRAM=%u",(unsigned long)flash,esp_psram_get_size());
     state.flash_mb=flash>>20;state.ram_mb=esp_psram_get_size()>>20;
     const esp_app_desc_t *app=esp_app_get_description();
     snprintf(state.version,sizeof state.version,"%.12s · %02x%02x%02x",app->version,app->app_elf_sha256[0],app->app_elf_sha256[1],app->app_elf_sha256[2]);
@@ -521,6 +522,7 @@ void app_main(void)
     state.rtc_valid=board_rtc_read(&state.local);
     state.battery=board_battery_percent();
     state.charging=board_charging();
+    state.external_power=board_external_power();
     const ui_platform_t ops={rotate,board_brightness,paint};
     qg_media_enable(shell_installed(&model,APP_CAMERA)||shell_installed(&model,APP_PHOTOS));
     qg_media_init();
@@ -546,7 +548,7 @@ void app_main(void)
     sync_invalid_clock();
 #endif
     shell_prefs_t last=model.prefs;
-    int64_t dirty=0, clock_at=millis()+1000, power_at=millis()+30000;
+    int64_t dirty=0, clock_at=millis()+1000, power_at=millis()+5000;
 #ifdef QG_NATIVE_TEST
     bool test_due=false;
 #endif
@@ -601,6 +603,8 @@ void app_main(void)
         bool touched=board_touch(&x,&y);
 #ifdef QG_PULSE_TEST
         if(!touched && !down && state.sd_checked && state.sd_ok)pulse_test_tick();
+        sd_test_power();
+        now=millis();
 #endif
 #ifdef QG_WIRE_TEST
         wire_test_tick(touched);
@@ -631,7 +635,8 @@ void app_main(void)
         if(now>=power_at){
             state.battery=board_battery_percent();
             state.charging=board_charging();
-            power_at=now+30000;
+            state.external_power=board_external_power();
+            power_at=now+5000;
         }
         ui_update(&state,now);
         if(memcmp(&last,&model.prefs,sizeof(last))){
@@ -643,7 +648,8 @@ void app_main(void)
         }
         uint32_t delay=lv_timer_handler();
         ui_render_idle();
-        if(delay>10) delay=10;
+        unsigned poll=ui_poll_ms();
+        if(delay>poll || (poll>10 && !down))delay=poll;
         vTaskDelay(pdMS_TO_TICKS(delay?delay:1));
     }
 }

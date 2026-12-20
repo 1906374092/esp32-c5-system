@@ -68,7 +68,8 @@ static void pulse_test_tick(void)
     }
     if(!cmd)return;
     bool ok=true;
-    if(cmd==1)allow_until=millis()+28000;
+    if(cmd>=30&&cmd<=45)ok=sd_test_command(cmd);
+    else if(cmd==1)allow_until=millis()+28000;
     else if(cmd==2&&qg_link_paired()&&!qg_link_wifi())qg_link_action(LINK_TOGGLE);
     else if(cmd==3){
         bool a=pulse_install(13,mac_start,mac_end);

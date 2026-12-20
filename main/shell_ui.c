@@ -2,9 +2,7 @@
 #include "shell_ui.h"
 #include "qg_packages.h"
 #include "qg_native.h"
-#ifdef QG_HOST_PULSE
 #include "qg_link.h"
-#endif
 #ifdef QG_HOST_SERVICES
 #include "qg_services.h"
 #endif
@@ -33,11 +31,11 @@ EMBED(icons);
 EMBED(scenes);
 
 typedef enum { HOME, LIBRARY, RECENTS, SETTINGS, MANAGE, DETAIL, REPLACE,
-               FOCUS, PLANNED, DEVICE, EXTRA, CONFIRM_APP, READ_CARD, NATIVE, ARRANGE, TIME_VIEW } page_t;
+               FOCUS, PLANNED, DEVICE, EXTRA, CONFIRM_APP, READ_CARD, NATIVE, ARRANGE, TIME_VIEW, SUN } page_t;
 typedef enum { NONE, GO_HOME, GO_BACK, ALL, TASKS, LAUNCH, EDIT, HIDE, UNPIN, PIN,
                SLOT, UNDO, RESUME, DISMISS, TURN, BRIGHT, SLEEP, MANAGER, STATUS,
                MINUTES, START_PAUSE, RESET_TIMER, GOTO_FOCUS, EXTRA_ACT, VOLUME, SEEK, STORE_TAB, STORE_REFRESH, STORE_QUICK,
-               GRID_STEP, STORE_PAGE, STORE_CONFIRM, STORE_EXEC, CARD_STEP, NATIVE_KEY, CUSTOMIZE, TOGGLE_TILE, SAVE_TILES, NETWORK, SHOW_TIME } action_t;
+               GRID_STEP, STORE_PAGE, STORE_CONFIRM, STORE_EXEC, CARD_STEP, NATIVE_KEY, CUSTOMIZE, TOGGLE_TILE, SAVE_TILES, NETWORK, SHOW_TIME, SUN_ACT, WIDGET_ACT } action_t;
 typedef struct { int16_t x, y, w, h; action_t op; int arg; } target_t;
 enum { BG=0x101A2D, PANEL=0x1C2940, SOFT=0x273956, WHITE=0xFAFCFF,
        DIM=0xB0BED6, TEAL=0x99BEFF, INK=0x102548, CORAL=0xFFA890, ACCENT=0x3268EB };
@@ -57,6 +55,12 @@ static app_id_t selected, planned, draft[SHELL_HOME_SLOTS];
 static int64_t now_ms, last_input, notice_end;
 static int prev_sec, center, grid_page, grid_pages, grab_x, grab_y;
 static page_t page, origin, edit_origin;
+#include "widget_layout.h"
+static int widget_page=1;
+static bool widget_editing;
+static uint32_t widgets_cache_key(void);
+static void widgets_restore_live(void);
+static const char *sd_page_name(void);
 static target_t targets[56], active;
 static unsigned target_count;
 static bool pressed, consumed, sleeping;
@@ -68,6 +72,7 @@ static int clamp(int x,int a,int b) { return x<a?a:x>b?b:x; }
 static lv_color_t col(int c) { return lv_color_hex(c); }
 static const char *extra_name(void);
 const char *ui_page(void) {
+    if(page==SUN)return sd_page_name();
     if(page==EXTRA) return extra_name();
     if(page==SETTINGS) return "display";
     if(page==CONFIRM_APP)return "uninstall";
@@ -573,6 +578,15 @@ static void task_cards(void)
         box(root,(W-10*dots)/2+j*10,card_y+h+(land()?15:40),6,6,3,
             (j==center || dots==1)?WHITE:0x7487AA,255);
 }
+#include "sundial.inc"
+#include "widgets_ui.inc"
+#include "console_ui.inc"
+#include "sundial_events.inc"
+static const char *sd_page_name(void)
+{
+    static const char *names[]={"standby","idle-settings","deck","notices","clipboard","connection","confirmation","notice","keys"};
+    return names[sd_view];
+}
 static void draw(void)
 {
     static const char *titles[]={NULL,"全部应用","最近任务","设置","应用库","应用详情",
@@ -590,10 +604,11 @@ static void draw(void)
     if(page!=RECENTS && page!=HOME && page!=LIBRARY)free_faces();
     if(desktop_restore())return;
     if(page==HOME)image(root,0,0,desktop_wall());
-    if(!(page==EXTRA && (view==WEATHER || view==ASSISTANT)) && page!=MANAGE && page!=NATIVE)
+    if(page!=SUN && !(page==HOME&&widget_page) && !(page==EXTRA && (view==WEATHER || view==ASSISTANT)) && page!=MANAGE && page!=NATIVE)
         chrome(page==TIME_VIEW?"时钟":page==ARRANGE?"编辑桌面":page==CONFIRM_APP?"卸载应用":page==READ_CARD?app_title(planned):page==EXTRA?titles_x[view]:page==SETTINGS?"显示":page==PLANNED?"应用预览":titles[page]);
     switch(page){
-        case HOME: home();break;
+        case HOME: if(widget_page)widgets_draw();else home();break;
+        case SUN: sd_draw();break;
         case TIME_VIEW: clock_screen();break;
         case LIBRARY: case ARRANGE: app_grid(false);break;
         case RECENTS: task_cards();break;
@@ -628,6 +643,12 @@ static void draw(void)
 }
 static void go(page_t dest)
 {
+    if(page==HOME && dest!=HOME)widgets_leave();
+    if(page==SUN && dest!=SUN){
+        sd_photo_release();sd_auto_idle=false;
+        platform.backlight(sleeping?0:s->prefs.brightness);
+        origin=HOME;
+    }
     if(page==NATIVE && dest!=NATIVE){
 #ifdef QG_HOST_SERVICES
         qg_services_close();
@@ -692,9 +713,12 @@ static void dispatch(action_t op,int arg)
 {
     if(market_busy || pending_native)return;
     switch(op){
+        case WIDGET_ACT: widgets_action(arg);break;
+        case SUN_ACT:sd_action(arg);break;
         case GO_HOME: go(HOME); break;
         case GO_BACK:
             switch(page){
+                case SUN:sd_back();break;
                 case EXTRA:back_extra();break;
                 case SETTINGS:case DEVICE:enter(HUB);break;
                 case MANAGE:if(market_parent==EXTRA)enter(HUB);else go(market_parent);break;
@@ -796,6 +820,7 @@ static void press_clear(void)
 }
 static void handle_hold(void)
 {
+    if(page==HOME&&widget_page)widgets_hold();
     if(!consumed && pressed && active.op==LAUNCH && now_ms-since>=500) {
         consumed=true;
         manage_app(active.arg);
@@ -813,6 +838,9 @@ void ui_pointer(bool down,int x,int y,int64_t now)
         if(sleeping){
             // Repaint from the latest clock and power samples before revealing the panel.
             sleeping=false;
+            qg_link_state(&companion);
+            if(!companion.link||sd_locked()||!(companion.flags&QG_NOTIFY))sd_privacy();
+            if(page==SUN&&sd_view==SD_IDLE)go(HOME);
             consumed=true;
             draw();
             lv_refr_now(NULL);
@@ -823,7 +851,8 @@ void ui_pointer(bool down,int x,int y,int64_t now)
             target_t t=targets[j-1];
             if(x>=t.x && x<t.x+t.w && y>=t.y && y<t.y+t.h){ active=t;break; }
         }
-        if(active.op==VOLUME || active.op==SEEK) media_slider(active.op,x,false);
+        if(sd_range())sd_slide(x,false);
+        else if(active.op==VOLUME || active.op==SEEK) media_slider(active.op,x,false);
         else if(active.op==BRIGHT) slider(x);
         else if(active.op!=NONE && active.op!=RESUME)
             pressed_box=box(root,active.x,active.y,active.w,active.h,16,WHITE,34);
@@ -833,6 +862,8 @@ void ui_pointer(bool down,int x,int y,int64_t now)
     int ax=abs(dx),ay=abs(dy);
     if(!down) {pressed=false;press_clear();}
     if(consumed) return;
+    if(sd_range()){sd_slide(x,!down);return;}
+    if(page==HOME&&widget_page&&widgets_pointer(down,x,y))return;
     if(active.op==VOLUME||active.op==SEEK){media_slider(active.op,x,!down);return;}
     if(active.op==BRIGHT){slider(x);return;}
     if(ax>9||ay>9) {
@@ -862,6 +893,11 @@ void ui_pointer(bool down,int x,int y,int64_t now)
         handle_hold();
         return;
     }
+    if(page==SUN&&sd_view==SD_IDLE&&dy<-32&&ay>ax){go(HOME);return;}
+    if((page==HOME || (page==SUN && (sd_view==SD_IDLE||sd_view==SD_DECK)))&&dy>=46&&ay>ax){
+        widget_route(WG_NOTICES);return;
+    }
+    if(page==SUN&&ax>=40&&ax>ay){sd_step(dx<0?1:-1);return;}
     if(grab_y>=H-38 && dy<-32 && ay>ax){dispatch(TASKS,0);return;}
     if(page==RECENTS && (ax>9 || ay>9)){
         int next=center;
@@ -878,7 +914,12 @@ void ui_pointer(bool down,int x,int y,int64_t now)
     if(ax>=40 && ax>ay && page==MANAGE && (dx<0 || market_offset>0)){dispatch(STORE_PAGE,dx<0?1:-1);return;}
     if(ax>=40 && ax>ay && page==READ_CARD && (dx<0 || card_index>0)){dispatch(CARD_STEP,dx<0?1:-1);return;}
     if(ax>=40 && ax>ay && extra_swipe(dx<0?1:-1))return;
-    if(ax>=40 && ax>ay && page==HOME && dx<0){go(LIBRARY);return;}
+    if(ax>=40 && ax>ay && page==HOME && dx<0){
+#ifndef ESP_PLATFORM
+        if(!getenv("QG_WIDGET_PREVIEW")){go(LIBRARY);return;}
+#endif
+        widgets_goto(1);return;
+    }
     if(ax>=40 && ax>ay && dx>0 && page!=HOME){dispatch(GO_BACK,0);return;}
     if(ax<14&&ay<14) dispatch(active.op,active.arg);
 }
@@ -887,7 +928,14 @@ void ui_pointer(bool down,int x,int y,int64_t now)
 static void pulse_poll(void)
 {
     bool active=page==NATIVE&&!sleeping&&qg_native_pulse();
-    qg_link_page(active?planned:0,net.connected&&!net.portal?net.ip:"");
+    uint8_t surface=0;
+    if(!sleeping){
+        if(active)surface=planned;
+        else if(page==HOME&&widget_page)surface=15;
+        else if(page==SUN)surface=sd_view==SD_IDLE?16:
+            sd_view==SD_NOTICES||sd_view==SD_DETAIL?18:17;
+    }
+    qg_link_page(surface,net.connected&&!net.portal?net.ip:"");
     if(pressed)return;
     bool asking=qg_link_pending();
     bool redraw=asking!=pulse_asked||pulse.paired!=qg_link_paired()||pulse.wifi_enabled!=qg_link_wifi();
@@ -918,7 +966,7 @@ static void pulse_poll(void)
         native_render(QG_ACTION_PULSE);
         if(received)lv_refr_now(lv_display_get_default());
     }
-    if(received)qg_link_finish(active&&page==NATIVE&&!pulse_panel&&pulse.link!=0);
+    if(received)qg_link_finish(((active&&page==NATIVE&&!pulse_panel)||surface>=15)&&pulse.link!=0);
     if(active && (asking||(pulse.link==1&&(pulse.data.flags&1u))))last_input=now_ms;
 }
 #endif
@@ -942,17 +990,35 @@ void ui_update(const system_info_t *info,int64_t now)
         qg_services_finish();
     }
 #endif
+    sd_poll(clock_changed);
+    if(!pressed&&!sleeping&&page==HOME&&widget_page)widgets_poll(clock_changed);
     handle_hold();
     if(shell_tick(s,now)){
-        if(chime) qg_audio_command(QG_CHIME,0);
+        sd_note("专注完成","本轮专注已完成",SD_FOCUS,APP_FOCUS,false);
+        if(chime&&!(sd_prefs&SD_QUIET)) qg_audio_command(QG_CHIME,0);
         if(sleeping){sleeping=false;platform.backlight(s->prefs.brightness);}
         last_input=now;
         message("本轮专注已完成");return;
     }
-    if(awake_required() || pending_native)last_input=now;
-    if(!pressed && !sleeping && s->prefs.sleep_s && now-last_input>=(int64_t)s->prefs.sleep_s*1000){
+    if(awake_required() || pending_native || widget_editing || market_busy)last_input=now;
+    if(!pressed && !sleeping && page==SUN && sd_view==SD_IDLE && sd_auto_idle &&
+        (!(sd_prefs&SD_POWER)||!sys.external_power)){
+        if(s->prefs.sleep_s){sleeping=true;sd_photo_release();platform.backlight(0);}
+        else {sd_auto_idle=false;go(HOME);last_input=now;}
+    }
+    // "Never off" stays lit. Only dim the idle desktop, never interrupt a foreground app.
+    unsigned timeout=s->prefs.sleep_s;
+    if(!timeout && sys.external_power && (sd_prefs&SD_POWER) && (page==HOME || (page==SUN && sd_view==SD_IDLE)))timeout=120;
+    if(!pressed && !sleeping && timeout && now-last_input>=(int64_t)timeout*1000){
         if(page==EXTRA && view==ASSISTANT)voice_leave(false);
-        sleeping=true;platform.backlight(0);
+        if(sys.external_power&&(sd_prefs&SD_POWER)){
+            if(page!=SUN||sd_view!=SD_IDLE){
+                sd_auto_idle=true;sd_show(SD_IDLE);
+            }else if(!sd_auto_idle){sd_auto_idle=true;sd_lamp();}
+        }else{
+            if(page==SUN)sd_photo_release();
+            sleeping=true;platform.backlight(0);
+        }
     }
     if(sleeping) return;
     if(!pressed && notice && now>=notice_end){ notice=NULL;draw();return; }
@@ -982,6 +1048,10 @@ void ui_init(shell_model_t *state,const ui_platform_t *ops,int64_t now)
     now_ms=last_input=now;
     sys.battery=-1;
     services_init();
+    widgets_init();sd_init();
+#ifndef ESP_PLATFORM
+    if(!getenv("QG_WIDGET_PREVIEW"))widget_page=0;
+#endif
 #ifdef QG_HOST_PULSE
     pulse_history_clear();
 #endif
@@ -1016,6 +1086,22 @@ void ui_compat_close(void){go(HOME);native_forget(11);shell_close(s,11);}
 
 #ifdef ESP_PLATFORM
 #ifdef QG_PULSE_TEST
+int ui_sd_layout(void){return page==HOME?widget_page:-1;}
+void ui_sd_test(int cmd){
+    sleeping=false;last_input=now_ms;sd_auto_idle=false;sd_photo_release();
+    if(cmd==38)widget_route(WG_DECK);
+    else if(cmd==35 && sys.external_power && (sd_prefs&SD_POWER)){
+        go(HOME);last_input=now_ms-((s->prefs.sleep_s?s->prefs.sleep_s:120)*1000LL+1);
+        ui_update(&sys,now_ms);
+    }else if(cmd==35||cmd==36){
+        sd_auto_idle=true;sd_view=SD_IDLE;sd_scene=cmd==35?SD_COAST_VIEW:SD_LOW_VIEW;sd_night_now=sd_night();
+        go(SUN);
+    }else{
+        go(HOME);widgets_goto(cmd<=33?cmd-30:cmd==34?0:cmd>=42&&cmd<=44?cmd-41:1);
+        if(cmd==37)sleeping=true;
+    }
+    sd_lamp();
+}
 void pulse_test_open(int id){pending_native=id;ui_launch_result(id,true);}
 void pulse_test_exit(void){
     if(sleeping){sleeping=false;platform.backlight(s->prefs.brightness);}
@@ -1037,6 +1123,7 @@ void ui_wire_apply(app_id_t id,const qg_package_t *pack,bool install)
         qg_installed.mask&=~QG_APP_BIT(id);
     }
     if(prior!=install)shell_deploy(s,id,install);
+    if(install)sd_note(prior?"应用已更新":"应用已安装",app_title(id),SD_GRID,id,false);
     discard_desktops();
 }
 #endif

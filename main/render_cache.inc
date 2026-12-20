@@ -3,7 +3,7 @@
 typedef struct {
     shell_prefs_t prefs;
     int battery,style,grid,year,month,day,hour,minute,current;
-    uint32_t wallpaper;
+    uint32_t wallpaper,widget_key;
     bool charging,has_wall,clock,wifi,connecting,portal,forecast,cached;
     char condition[sizeof net.weather.condition];
 } desktop_key_t;
@@ -14,7 +14,9 @@ typedef struct {
     int count, pages, rows;
     bool valid;
 } desktop_cache_t;
-static EXT_RAM_BSS_ATTR desktop_cache_t desktops[2];
+// One lazy slot per desktop and one for the app drawer. Drop the extra
+// pages outside the shell so media and ELF apps have their original budget.
+static EXT_RAM_BSS_ATTR desktop_cache_t desktops[2+WG_PAGES];
 static desktop_cache_t *capture;
 static bool showing_snapshot;
 static void *pixel_memory(size_t bytes)
@@ -44,21 +46,31 @@ void ui_capture(int x,int y,int width,int height,const uint16_t *pixels)
 static void discard_desktops(void)
 {
     capture=NULL;
-    desktops[0].valid=desktops[1].valid=false;
+    for(unsigned i=0;i<2+WG_PAGES;i++)desktops[i].valid=false;
 }
 static bool desktop_restore(void)
 {
     capture=NULL;
     showing_snapshot=false;
-    if((page!=HOME && page!=LIBRARY) || notice || s->focus_state==FOCUS_RUNNING ||
+    if(page!=HOME && page!=LIBRARY && page!=RECENTS){
+        for(int i=1;i<=WG_PAGES;i++){
+            desktop_cache_t *extra=&desktops[i+1];
+            if(i==widget_page||!extra->image.data)continue;
+            free((void *)extra->image.data);
+            extra->image=(lv_image_dsc_t){0};
+            extra->valid=false;
+        }
+    }
+    if((page!=HOME && page!=LIBRARY) || (page==HOME && widget_page && widget_editing) || notice || s->focus_state==FOCUS_RUNNING ||
        s->focus_state==FOCUS_PAUSED || pressed)return false;
-    desktop_cache_t *c=&desktops[page==LIBRARY];
+    desktop_cache_t *c=&desktops[page==LIBRARY?1:widget_page?1+widget_page:0];
     desktop_key_t k;
     memset(&k,0,sizeof k);
     k.prefs=s->prefs;
     k.battery=sys.battery;k.charging=sys.charging;k.style=style;k.wallpaper=media.wall_revision;
     k.has_wall=media.has_wall;k.grid=grid_page;
     if(page==HOME){
+        k.widget_key=widget_page?widgets_cache_key():0;
         k.year=sys.local.tm_year;k.month=sys.local.tm_mon;k.day=sys.local.tm_mday;
         k.hour=sys.local.tm_hour;k.minute=sys.local.tm_min;k.clock=sys.rtc_valid;
         k.wifi=net.connected;k.connecting=net.connecting;k.portal=net.portal;
@@ -70,6 +82,7 @@ static bool desktop_restore(void)
         memcpy(targets,c->hit,sizeof(*targets)*c->count);
         target_count=c->count;grid_pages=c->pages;
         showing_snapshot=true;
+        if(page==HOME && widget_page)widgets_restore_live();
         return true;
     }
     c->valid=false;

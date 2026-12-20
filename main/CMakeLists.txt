@@ -2,9 +2,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/audio.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/media.cmake")
 idf_component_register(
     SRCS "main.c" "qg_native.c" "qg_services.c" "qg_deploy.c" "qg_transfer.c" "qg_wireless.c" "qg_ble.c" "qg_net.c" ${QG_AUDIO_SRCS} ${QG_MEDIA_SRCS} "board.c" "qg_packages.c" "shell_model.c" "shell_ui.c"
-         "assets/qg_14.c" "assets/qg_18.c" "assets/qg_24.c" "assets/qg_han.c"
+         "assets/qg_90.c" "assets/qg_124.c" "assets/qg_14.c" "assets/qg_18.c" "assets/qg_24.c" "assets/qg_han.c"
     INCLUDE_DIRS "." "../sdk"
-    EMBED_FILES "../web/manager.html" "../sdk/qg_dev_pub.der" "assets/lake_land.bin" "assets/lake_port.bin" "assets/icons.bin" "assets/scenes.bin" "assets/voice_orb.bin" "assets/weather.bin"
+    EMBED_FILES "../web/manager.html" "../sdk/qg_dev_pub.der" "assets/lake_land.bin" "assets/lake_port.bin" "assets/icons.bin" "assets/scenes.bin" "assets/voice_orb.bin" "assets/weather.bin" "assets/sundial.bin"
     PRIV_REQUIRES elf_loader lvgl log esp_timer esp_driver_gpio esp_driver_spi esp_driver_i2c
                   esp_driver_sdspi esp_lcd fatfs sdmmc nvs_flash esp_psram spi_flash
                   esp_wifi esp_netif esp_event esp_http_client esp_http_server esp-tls mbedtls json lwip

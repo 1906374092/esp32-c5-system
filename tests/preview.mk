@@ -10,7 +10,7 @@ $(error Missing LVGL sources in $(LV_DIR). Set LV_DIR to the LVGL 9.6.0 source d
 endif
 LV_OBJ := $(patsubst $(LV_DIR)/src/%.c,$(OUT)/lv/%.o,$(LV_SRC))
 UI_SRC := tests/preview.c tests/preview_services.c apps/calculator/calculator.c main/qg_packages.c main/shell_model.c main/shell_ui.c \
-          main/assets/qg_14.c main/assets/qg_18.c main/assets/qg_24.c main/assets/qg_han.c
+          main/assets/qg_90.c main/assets/qg_124.c main/assets/qg_14.c main/assets/qg_18.c main/assets/qg_24.c main/assets/qg_han.c
 UI_OBJ := $(patsubst %.c,$(OUT)/%.o,$(UI_SRC)) $(OUT)/assets.o
 CPPFLAGS += -I. -Imain -Isdk -I$(LV_DIR) -I$(LV_DIR)/src -I$(LV_DIR)/include -I$(LV_DIR)/.. \
             -DLV_CONF_SKIP -DLV_USE_SNAPSHOT=1 -DLV_USE_QRCODE=1 -DLV_FONT_SOURCE_HAN_SANS_SC_16_CJK=1 -DLV_DEF_REFR_PERIOD=16 -DLV_FONT_MONTSERRAT_32=1 \
@@ -39,7 +39,7 @@ $(OUT)/lv/%.o: $(LV_DIR)/src/%.c $(OUT)/lv.headers
 $(OUT)/%.o: %.c tests/preview.mk
 	@mkdir -p "$(@D)"
 	@$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -Wall -Wextra -c "$<" -o "$@"
-$(OUT)/assets.o: tests/preview_assets.S main/assets/lake_land.bin main/assets/lake_port.bin main/assets/icons.bin main/assets/scenes.bin main/assets/voice_orb.bin main/assets/weather.bin
+$(OUT)/assets.o: tests/preview_assets.S main/assets/lake_land.bin main/assets/lake_port.bin main/assets/icons.bin main/assets/scenes.bin main/assets/voice_orb.bin main/assets/weather.bin main/assets/sundial.bin
 	@mkdir -p "$(@D)"
 	@$(CC) -c "$<" -o "$@"
 -include $(UI_OBJ:.o=.d)

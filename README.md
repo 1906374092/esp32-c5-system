@@ -1,10 +1,23 @@
-# 栖光 OS 0.15.0 · ESP32-C5 个人助手
+# 栖光 OS 0.19.0 · ESP32-C5 个人助手
 
 微雪 [ESP32-C5-Touch-LCD-3.5-C](https://docs.waveshare.net/ESP32-C5-Touch-LCD-3.5/) 上运行的横竖屏个人助手。首次使用有八个应用，底部横条返回桌面，右下角打开最近任务。小智使用微雪官方 AIChats 适配，点一次「开始对话」，回答结束后自动听下一句。设备侧没有打字框、自建模型和自定义工具。
 
 [0.6.0 真机记录与限制](design/M6-验收记录.md) · [功能清单](design/栖光OS-功能清单.md) · [M2 回退记录](design/M2-验收记录.md)
 
-## 下载与安装
+## 0.19.0 智能待机、组件与 Mac 快捷台
+
+[实机验收与原始数据](design/0.19.0-验收记录.md) · [栖光伴侣 1.1 使用说明](companion/mac/README.md)
+
+![日常桌面](design/m19/daily.png) ![海岸晨光](design/m19/coast.png) ![开发快捷台](design/m19/deck.png)
+
+- 开机进入「日常」。向左滑依次查看「开发」「生活」，向右滑可回到经典桌面。长按组件或点右上角铅笔，拖动换位、调整尺寸、增删或替换，点完成保存。横竖屏共用布局。
+- 点底栏最右侧的日出图标进入待机，左右滑切换八个场景，点左下角可固定场景，右下角管理低亮与隐私。上滑回桌面。接电时默认按照熄屏时间进入待机，设置为「从不」时只在桌面或待机页闲置两分钟后调暗。
+- 底栏最左侧打开 Mac 快捷台。先在已配对的栖光伴侣 1.1「权限」中打开「允许快捷控制」。开发、日常、会议各有八个可换按键。构建和会议操作需要在 Mac 配置同名快捷指令。设备只发送固定操作编号和有限参数。
+- 从桌面下滑或点铃铛查看通知。Mac 任务、媒体、剪贴板分别授权。服务卡显示本机 Mac 伴侣的连接和最近指令往返时间。
+
+仓库中的图片使用相同的 LVGL 页面和演示数据渲染。固件默认不含测试命令。原有配对可沿用，更新前先暂停旧伴侣，避免串口冲突。
+
+## 历史版 0.15.0 下载与安装
 
 在 [v0.15.0 发布页](https://github.com/1906374092/esp32-c5-system/releases/tag/v0.15.0) 下载安装包和 SHA-256 校验文件。
 
@@ -144,9 +157,15 @@ Wi-Fi 凭据、配对信息和小智身份保存在板上。此开发板未开�
 | M6 | [网络服务](main/qg_net.c) 提供本地手机页面、日程和天气缓存。[音频服务](main/qg_audio.cpp) 统一管理音量、音乐、专注提示与对话 |
 | M7 | [原生加载器](main/qg_native.c) 校验签名，检查 ELF 结构，在 PSRAM 中加载和释放程序。系统仅在前台保留一个独立应用的代码 |
 | M8 | [SDK](sdk/README.md)、[计算器](apps/calculator/calculator.c)、[界面与生命周期](main/native_ui.inc)、[真机基准](tests/native_device.inc) |
+| M9–M11 | [桌面缓存和任务卡片](main/render_cache.inc)、[无线管理](web/README.md)、桌面与内置应用样式 |
+| M12–M15 | [栖光伴侣](companion/mac/README.md)、[双仪表盘](apps/dashboards)、[板上记录](design/0.15.0-验收记录.md) |
+| M16 | [待机场景](main/sundial.inc)、[亮度与供电](main/board.c) |
+| M17 | [组件渲染与编辑](main/widgets_ui.inc)、[布局规则](main/widget_layout.h) |
+| M18 | [Mac 快捷台](main/console_ui.inc)、[操作回执](main/qg_control.inc)、[Mac 操作实现](companion/mac/ControlBridge.swift) |
+| M19 | [通知、隐私与操作反馈](main/sundial_events.inc)、[交互和性能验证](tests/sundial_device.inc) |
 
 
-[功能清单](design/栖光OS-功能清单.md) · [实现与验收计划](design/栖光OS-实现与验收.md) · [本轮验收记录](design/M6-验收记录.md) · [历史 v3 网页原型](design/栖光OS-v3.html)。网页中的预设服务和后续应用仅供早期设计评审。
+[功能清单](design/栖光OS-功能清单.md) · [实现与验收计划](design/栖光OS-实现与验收.md) · [M16–M19 验收记录](design/0.19.0-验收记录.md) · [历史 v3 网页原型](design/栖光OS-v3.html)。网页中的预设服务和后续应用仅供早期设计评审。
 
 ## 构建日常版
 

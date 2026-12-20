@@ -34,3 +34,7 @@ SYMBOL(voice_orb_start):
 .globl SYMBOL(weather_start)
 SYMBOL(weather_start):
     .incbin "main/assets/weather.bin"
+.balign 16
+.globl SYMBOL(sundial_start)
+SYMBOL(sundial_start):
+    .incbin "main/assets/sundial.bin"

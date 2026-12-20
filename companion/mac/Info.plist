@@ -7,12 +7,13 @@
 <key>CFBundleExecutable</key><string>Qiguang</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIdentifier</key><string>net.qiguang.companion</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSLocalNetworkUsageDescription</key><string>在同一局域网发现并连接已通过 USB 配对的栖光仪表盘，只同步你开启的指标。</string>
+<key>NSLocalNetworkUsageDescription</key><string>连接已通过 USB 配对的栖光设备，同步你开启的指标和快捷控制。</string>
+<key>NSAppleEventsUsageDescription</key><string>允许你在栖光快捷台控制本机音乐或 Spotify 播放。</string>
 </dict></plist>

@@ -1,5 +1,6 @@
-// USB onboarding and authenticated, bounded local telemetry. No RPC from the LAN.
+// USB onboarding, authenticated local telemetry and outbound shortcut controls.
 #include "qg_link.h"
+#include "qg_control_wire.h"
 #include "driver/usb_serial_jtag.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -43,9 +44,11 @@ unsigned qg_test_packets(void){return accepted;}
 #endif
 static int64_t deadline,lan_until;
 static int sock=-1;
-enum { MAX_LINE=1199, PORT=41015 };
+enum { MAX_LINE=1410, PORT=41015 };
 static EXT_RAM_BSS_ATTR char serial_line[MAX_LINE+1], udp_line[MAX_LINE+1];
-static EXT_RAM_BSS_ATTR uint8_t raw[600],plain[600];
+static EXT_RAM_BSS_ATTR uint8_t raw[650+28],plain[650+1];
+static void respond(const struct sockaddr_in *peer,const char *line);
+#include "qg_control.inc"
 
 bool qg_link_pending(void){return asking;}
 bool qg_link_paired(void){return bound;}
@@ -77,26 +80,13 @@ void qg_link_finish(bool displayed)
     xQueueSend(acks,&current,0);
     current.seq=0;
 }
-static bool decode(uint8_t *dst,const char *hex,size_t n)
-{
-    for(size_t i=0;i<n;++i){
-        unsigned b=0;
-        for(int j=0;j<2;++j){
-            char c=*hex++;
-            if(c>='0'&&c<='9')b=b*16+c-'0';
-            else if(c>='a'&&c<='f')b=b*16+c-'a'+10;
-            else return false;
-        }
-        dst[i]=b;
-    }
-    return true;
-}
 static void reset_session(void)
 {
     uint8_t rnd[8],digest[32];
     esp_fill_random(rnd,sizeof rnd);
     for(int i=0;i<8;i++)snprintf(sid+2*i,3,"%02x",rnd[i]);
-    previous=0;
+    previous=0;last_state=0;
+    control_drop();
     strcpy(tag,"0");
     if(bound && mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256),
             secret,32,(uint8_t*)sid,16,digest)==0)
@@ -134,7 +124,7 @@ static bool parse_data(char *p,frame_t *f)
     previous=seq;
     return true;
 }
-static void receive_data(const char *text,size_t size,const struct sockaddr_in *peer)
+static void receive_data(const char *text,size_t size,const struct sockaddr_in *peer,bool control)
 {
     if(!bound || (size&1) || size<2*(28+20) || size>sizeof(raw)*2)return;
     size_t n=size/2-28;
@@ -148,11 +138,14 @@ static void receive_data(const char *text,size_t size,const struct sockaddr_in *
     plain[n]=0;
     frame_t f={0};
     f.receipt.start=esp_timer_get_time();
-    if(!memchr(plain,0,n)&&parse_data((char*)plain,&f)){
+    if(!memchr(plain,0,n)&&control){
+        control_receive((char*)plain,peer);
+    }else if(!control&&!memchr(plain,0,n)&&parse_data((char*)plain,&f)){
+        if((f.value.flags&2) && !(shared.flags&QG_LOCKED))control_drop();
         f.receipt.link=peer?2:1;
         f.receipt.app=front;
         // Only authenticated, foreground wireless samples may request low latency.
-        lan_until=peer && f.receipt.app ? f.receipt.start+5000000 : 0;
+        lan_until=peer && fast_link() ? f.receipt.start+5000000 : 0;
         if(peer)f.receipt.peer=*peer;
         xQueueOverwrite(inbox,&f);
 #ifdef QG_PULSE_TEST
@@ -163,7 +156,12 @@ static void receive_data(const char *text,size_t size,const struct sockaddr_in *
 }
 #ifdef QG_PULSE_TEST
 static atomic_int labcmd;
-int qg_link_test_cmd(void){return atomic_exchange(&labcmd,0);}
+int qg_link_test_cmd(void)
+{
+    // Run probes in the same task and submission path as a touch event.
+    qg_link_test_tick();
+    return atomic_exchange(&labcmd,0);
+}
 #endif
 static void message(char *text,const struct sockaddr_in *peer)
 {
@@ -174,8 +172,8 @@ static void message(char *text,const struct sockaddr_in *peer)
         inet_ntop(AF_INET,&addr,ip,sizeof ip);
         snprintf(line,sizeof line,"QG!1 %s %d %u %s %s\n",sid,bound?1:0,(unsigned)front,ip,tag);
         respond(peer,line);
-    }else if(!strncmp(text,"QGD1 ",5)){
-        receive_data(text+5,n-5,peer);
+    }else if(!strncmp(text,"QGD1 ",5)||!strncmp(text,"QGX1 ",5)){
+        receive_data(text+5,n-5,peer,text[2]=='X');
     }else if(!peer && !bound && !asking && n==69 && !strncmp(text,"QGP1 ",5)){
         if(decode(offer,text+5,32)){
             deadline=esp_timer_get_time()+30000000;
@@ -218,7 +216,7 @@ static void network(void)
     static bool boosted;
     uint32_t ip=bound&&wireless?local_ip:0;
     int64_t now=esp_timer_get_time();
-    if(!ip||!front)lan_until=0;
+    if(!ip||!fast_link())lan_until=0;
     if(now<lan_until && !boosted){
         if(esp_wifi_get_ps(&saved_ps)==ESP_OK && esp_wifi_set_ps(WIFI_PS_NONE)==ESP_OK)
             boosted=true;
@@ -257,6 +255,7 @@ static void link_worker(void *arg)
     for(;;){
         pairing();
         network();
+        control_poll();
         receipt_t a;
         while(xQueueReceive(acks,&a,0)){
             char reply[116];
@@ -264,7 +263,7 @@ static void link_worker(void *arg)
                     (unsigned)a.usec,a.displayed?0:1);
             respond(a.link==2?&a.peer:NULL,reply);
         }
-        int n=usb_serial_jtag_read_bytes(buf,sizeof buf,pdMS_TO_TICKS(front?4:60));
+        int n=usb_serial_jtag_read_bytes(buf,sizeof buf,pdMS_TO_TICKS(fast_link()?3:60));
         for(int i=0;i<n;i++){
             unsigned c=buf[i];
             if(c=='\n'){
@@ -288,7 +287,7 @@ void qg_link_init(void)
     uint8_t lan=0;
     wireless=bound && nvs_get_u8(cfg,"lan",&lan)==ESP_OK && lan==1;
     inbox=xQueueCreate(1,sizeof(frame_t));acks=xQueueCreate(3,sizeof(receipt_t));
-    usb_serial_jtag_driver_config_t d={.tx_buffer_size=256,.rx_buffer_size=2048};
+    usb_serial_jtag_driver_config_t d={.tx_buffer_size=256,.rx_buffer_size=3072};
     if(!acks || !inbox || usb_serial_jtag_driver_install(&d)!=ESP_OK ||
         xTaskCreate(link_worker,"qg_link",6144,NULL,4,NULL)!=pdPASS){
         ESP_LOGE("qg_link","link unavailable");

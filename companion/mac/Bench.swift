@@ -14,6 +14,24 @@ final class Bench {
     private var latest=""
     private var reading=false
     private var push=false, queued=false
+    private var probing=false, ping=false, probeFailures=0
+    private var cpuTime:[UInt64:UInt64]=[:]
+    private func probe(_ command:ControlCommand,reply:@escaping (CommandStatus)->Void) {
+        guard command.action==(ping ? MacAction.ping:.readVolume),command.arg==0 else {reply(.disabled);return}
+        let start=DispatchTime.now().uptimeNanoseconds
+        let status:CommandStatus=ping || OutputAudio()?.percent != nil ? .ok:.unavailable
+        cpuTime[command.seq]=(DispatchTime.now().uptimeNanoseconds-start)/1000
+        sent+=1
+        reply(status)
+    }
+    private func measured(_ seq:UInt64,_ code:Int,_ elapsed:Int){
+        guard let host=cpuTime.removeValue(forKey:seq) else {return}
+        got+=1
+        if code != 0 {probeFailures+=1}
+        print("\(seq),\(session.endpoint.kind.rawValue),\(ping ? "ping":"volume"),\(elapsed),\(code),\(host)")
+        fflush(stdout)
+        if got==rounds {result=probeFailures==0 ? 0:3}
+    }
     private func arg(_ k:String)->String?{
         guard let i=args.firstIndex(of:k), args.indices.contains(i+1),!args[i+1].hasPrefix("--") else{return nil}
         return args[i+1]
@@ -31,7 +49,7 @@ final class Bench {
         }else{print("ack seq=\(r.seq) app=\(r.app) rtt_us=\(r.elapsed) display_us=\(r.display) err=\(r.error)")}
         fflush(stdout)
         if got==rounds {result=0}
-        if reading && session.app != Dashboard.codex.rawValue {source.stop(); reading=false; queued=false}
+        if reading && Dashboard(rawValue:session.app)?.usesCodex != true {source.stop(); reading=false; queued=false}
         if queued && result==nil && !session.awaitingLatest {step()}
     }
     private func step(){
@@ -47,6 +65,13 @@ final class Bench {
             if rounds==0 {result=0;return}
             next=now
         }
+        if probing {
+            guard now>=next else {return}
+            next=now+1.9
+            do {try session.publish(ControlState(enabled:true,bench:true,ping:ping))}
+            catch {log(error.localizedDescription);result=2}
+            return
+        }
         if sent>=rounds {
             if now>next+3 {result=2}
             return
@@ -54,7 +79,7 @@ final class Bench {
         if now<next && !(queued && !session.awaitingLatest) {return}
         queued=false
         let dashboard=Dashboard(rawValue:session.app) ?? .idle
-        let wantsCodex=dashboard == .codex && options.events && !screenLocked()
+        let wantsCodex=dashboard.usesCodex && options.events && !screenLocked()
         if wantsCodex != reading {
             reading=wantsCodex
             if reading {source.start();next=now+(push ? 1:1.8);return}
@@ -101,6 +126,10 @@ final class Bench {
                 target=address=="auto" ? "255.255.255.255":address
             }
             rounds=min(100000,max(0,Int(arg("--rounds") ?? "1") ?? 1))
+            probing=args.contains("--control-bench")
+            ping=args.contains("--ping")
+            guard !probing || (!args.contains("--pair") && store.read() != nil && !args.contains("--codex-on"))
+            else {throw LinkFailure("控制测试仅允许已配对设备，不采集个人数据")}
             interval=max(0.10,min(60,(Double(arg("--interval-ms") ?? "1000") ?? 1000)/1000))
             options.awake=kind == .usb && args.contains("--awake")
             options.events=args.contains("--codex-on")
@@ -109,7 +138,7 @@ final class Bench {
             if push {
                 source.onPush={ [weak self] in
                     guard let self=self,self.reading,self.result==nil,self.session.ready,
-                          self.session.app == Dashboard.codex.rawValue else{return}
+                          Dashboard(rawValue:self.session.app)?.usesCodex==true else{return}
                     self.queued=true
                     if !self.session.awaitingLatest {self.step()}
                 }
@@ -119,15 +148,21 @@ final class Bench {
             session.status={ [weak self] in self?.status($0) }
             session.onFailure={ [weak self] e in self?.log(e);self?.result=2 }
             session.onReceipt={ [weak self] r in self?.measure(r) }
+            if probing {
+                session.onControl={ [weak self] c,done in self?.probe(c,reply:done) }
+                session.onProbe={ [weak self] seq,code,us in self?.measured(seq,code,us) }
+            }
             started=ProcessInfo.processInfo.systemUptime
             deadline=started+(Double(arg("--timeout") ?? "") ?? (Double(rounds)*interval+40))
             source.includeEvents=options.events
             source.includeLimits=options.quota
-            if args.contains("--csv"){print("seq,transport,app,rtt_us,display_us,err,cpu,task_state,speed_x10,output,kind,interval_ms");fflush(stdout)}
+            if probing {print("seq,transport,command,board_rtt_us,status,host_us");fflush(stdout)}
+            else if args.contains("--csv"){print("seq,transport,app,rtt_us,display_us,err,cpu,task_state,speed_x10,output,kind,interval_ms");fflush(stdout)}
             while result==nil {autoreleasepool{step();RunLoop.main.run(until:Date(timeIntervalSinceNow:0.015))}}
+            if probing && session.ready {_ = try? session.publish(ControlState())}
             session.close()
             if reading {source.stop()}
-            log("sent=\(sent) acks=\(got) displayed=\(shown)")
+            log(probing ? "requests=\(sent) acks=\(got) errors=\(probeFailures)" : "sent=\(sent) acks=\(got) displayed=\(shown)")
             return result ?? 2
         }catch{log(error.localizedDescription);return 2}
     }
