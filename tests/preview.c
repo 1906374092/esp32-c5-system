@@ -58,13 +58,25 @@ static bool paint(int x,int y,int w,int h,ui_scanline_t fill)
 }
 static app_id_t preview_launch;
 static bool mock_loaded;
+static app_id_t loaded_id;
+void qg_control_app(const qg_sdk_t *api);
 bool qg_launch_request(app_id_t id){preview_launch=id;return info.sd_ok;}
-bool qg_native_call(const qg_sdk_t *api){assert(mock_loaded);qg_app(api);return true;}
+bool qg_native_call(const qg_sdk_t *api){
+    assert(mock_loaded);
+    if(loaded_id==APP_MAC_CONTROL)qg_control_app(api);
+    else qg_app(api);
+    return true;
+}
 void qg_native_unload(void){mock_loaded=false;}
 const char *ui_native_value(void);
 static void preview_catalog(void)
 {
     qg_catalog_defaults(&qg_available,true);
+    if(getenv("QG_CONTROL_MOCK")){
+        qg_package_t app={.abi=1,.id=APP_MAC_CONTROL,.route=QG_NATIVE_ROUTE,.name="Mac 控制",.description="常用、影音和会议快捷操作"};
+        app.native.digest[0]=app.native.version[0]=1;
+        qg_available.item[APP_MAC_CONTROL]=app;qg_available.mask|=QG_APP_BIT(APP_MAC_CONTROL);
+    }
     if(getenv("QG_NATIVE_PREVIEW")){
         qg_package_t app={.abi=1,.id=11,.route=QG_NATIVE_ROUTE,.name="计算器",.description="四则运算与百分比"};
         app.native.digest[0]=app.native.version[0]=1;
@@ -94,6 +106,7 @@ static void update(void)
     }
     if(preview_launch){
         mock_loaded=!getenv("QG_LAUNCH_FAIL");
+        loaded_id=preview_launch;
         ui_launch_result(preview_launch,mock_loaded);preview_launch=0;
     }
     if(store_pending){store_pending=false;ui_market_result(store_id,store_install,true);}
@@ -198,6 +211,10 @@ int main(int argc, char **argv)
     if(getenv("QG_NATIVE_PREVIEW") && !getenv("QG_UNINSTALLED")){
         qg_installed.item[11]=qg_available.item[11];qg_installed.mask|=QG_APP_BIT(11);
     }
+    if(getenv("QG_CONTROL_MOCK") && !getenv("QG_UNINSTALLED")){
+        qg_installed.item[APP_MAC_CONTROL]=qg_available.item[APP_MAC_CONTROL];
+        qg_installed.mask|=QG_APP_BIT(APP_MAC_CONTROL);
+    }
     if(getenv("QG_FULL_LIBRARY")){
         for(int id=9;id<=SHELL_MAX_APPS;++id){
             qg_package_t pkg=qg_available.item[9];pkg.id=id;
@@ -237,6 +254,15 @@ int main(int argc, char **argv)
         else if(sscanf(a,"up:%d,%d",&x,&y)==2){
             ui_pointer(false,x,y,now_ms);wait_ms(96);
         }
+        else if (sscanf(a,"key:%d",&x)==1){
+            ui_button((qg_button_event_t)x,now_ms);wait_ms(208);
+        }
+        else if (sscanf(a,"light:%d",&x)==1){assert(brightness==x);}
+        else if (sscanf(a,"lit:%d",&x)==1){assert(!!brightness==!!x);}
+        else if (sscanf(a,"music:%d",&x)==1){
+            qg_audio_state_t sample;qg_audio_snapshot(&sample);assert(sample.playing==!!x);
+        }
+        else if (sscanf(a,"timer:%d",&x)==1){assert((int)model.focus_state==x);}
         else if (sscanf(a, "wait:%d", &ms) == 1) wait_ms(ms);
         else if (sscanf(a, "drag:%d,%d,%d,%d,%d", &x, &y, &x2, &y2, &ms) >= 4)
             gesture(x, y, x2, y2, ms);

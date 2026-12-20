@@ -84,8 +84,24 @@ static void app_button(int x,int y,int w,int h,int r,int key,uint32_t bg,uint32_
 #include "pulse_graphs.inc"
 #include "pulse_ui.inc"
 #endif
+static bool native_control_active(void)
+{
+#if defined(ESP_PLATFORM) && defined(QG_HOST_PULSE)
+    return page==NATIVE && planned==QG_CONTROL_APP_ID && qg_native_control();
+#elif defined(QG_CONTROL_PREVIEW)
+    return page==NATIVE && planned==QG_CONTROL_APP_ID;
+#else
+    return false;
+#endif
+}
+#if defined(QG_HOST_PULSE) || defined(QG_CONTROL_PREVIEW)
+static void control_app_render(int key);
+#endif
 static void native_render(int key)
 {
+#if defined(QG_HOST_PULSE) || defined(QG_CONTROL_PREVIEW)
+    if(native_control_active()){control_app_render(key);return;}
+#endif
     target_count=native_targets;
     native_failed=false;
 #ifdef QG_HOST_PULSE
@@ -107,7 +123,10 @@ static void native_render(int key)
         qg_services_api(&sys,net.connected,net.rssi,land()),
 #endif
 #ifdef QG_HOST_PULSE
-        ext?&pulse:NULL
+        ext?&pulse:NULL,
+#endif
+#if defined(QG_HOST_PULSE) || defined(QG_CONTROL_PREVIEW)
+        NULL
 #endif
     };
 #ifdef QG_NATIVE_TEST

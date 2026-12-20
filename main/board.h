@@ -5,6 +5,7 @@
 #include <time.h>
 #include "esp_err.h"
 #include "driver/i2c_master.h"
+#include "qg_buttons.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +17,10 @@ esp_err_t board_init(void);
 esp_err_t board_rotate(bool landscape);
 void board_brightness(uint8_t percent);
 bool board_touch(int *x, int *y);
+// Initialize after board_init. The UI drains complete gestures without waiting.
+esp_err_t board_buttons_init(void);
+qg_button_event_t board_button_next(void);
+void board_button_hold_ms(unsigned ms);
 // Single producer. Swaps a disposable RGB565 DMA strip in place. The same
 // task must drain before reusing its memory, rotating, or finishing the frame.
 esp_err_t board_flush(int x, int y, int w, int h, uint16_t *pixels);

@@ -19,6 +19,7 @@ bool qg_native_probe(const char *path, uint8_t id, qg_native_info_t *out);
 bool qg_native_load(const char *path, uint8_t id, const uint8_t digest[32]);
 bool qg_native_call(const qg_sdk_t *api);
 bool qg_native_pulse(void);
+bool qg_native_control(void);
 void qg_native_unload(void);
 uint32_t qg_native_span(void);
 qg_native_timing_t qg_native_timing(void); // last successful launch

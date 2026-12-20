@@ -31,7 +31,8 @@ EOF
 compiler=cc
 if test -n "${CC:-}"; then compiler="$CC"; fi
 "$compiler" -std=gnu11 -Wall -Werror -Wextra -UNDEBUG -fsanitize=address,undefined \
-    -fno-sanitize-recover=all -DESP_PLATFORM=1 -DCONFIG_IDF_TARGET_ARCH_RISCV=1 -I"$tmp" -Isdk -Imain \
+    -fno-sanitize-recover=all -DESP_PLATFORM=1 -DQG_HOST_SERVICES=1 -DQG_HOST_PULSE=1 \
+    -DCONFIG_IDF_TARGET_ARCH_RISCV=1 -I"$tmp" -Isdk -Imain \
     -I"$elf/tests/host/include" -I"$elf/include" -I"$mbed/include" \
     tests/test_native.c main/qg_native.c main/qg_packages.c "$elf/src/esp_elf_validate.c" \
     "$MBEDCRYPTO_A" -o "$tmp/native"

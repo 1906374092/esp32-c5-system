@@ -2,6 +2,7 @@
 #include <sys/stat.h>
 #include <errno.h>
 #include <unistd.h>
+extern const uint8_t control_start[] asm("_binary_15_qapp_start"),control_end[] asm("_binary_15_qapp_end");
 extern const uint8_t mac_start[] asm("_binary_13_qapp_start"),mac_end[] asm("_binary_13_qapp_end");
 extern const uint8_t codex_start[] asm("_binary_14_qapp_start"),codex_end[] asm("_binary_14_qapp_end");
 extern void pulse_test_open(int id),pulse_test_exit(void);
@@ -69,6 +70,24 @@ static void pulse_test_tick(void)
     if(!cmd)return;
     bool ok=true;
     if(cmd>=30&&cmd<=45)ok=sd_test_command(cmd);
+    else if(cmd==46)ok=pulse_install(APP_MAC_CONTROL,control_start,control_end);
+    else if(cmd==47)ok=pulse_launch(APP_MAC_CONTROL)&&!strcmp(pulse_test_result(),"CONTROL");
+    else if(cmd==48){
+        extern bool ui_buttons_probe(void);
+        pulse_test_exit();
+        ok=ui_buttons_probe();
+        ui_button(QG_BTN_PWR_CLICK,millis());
+        int off=board_pwm_test();
+        ui_button(QG_BTN_BOOT_CLICK,millis());
+        int on=board_pwm_test();
+        ui_button(QG_BTN_PWR_DOUBLE,millis());
+        ok=ok&&off==0&&on>0&&!strcmp(ui_page(),"standby");
+        ui_button(QG_BTN_BOOT_CLICK,millis());
+        ok=ok&&!strcmp(ui_page(),"standby");
+        ui_button(QG_BTN_PWR_DOUBLE,millis());
+        ok=ok&&!strcmp(ui_page(),"home");
+        ESP_LOGI("pulse","gestures=%d off=%d on=%d",ok,off,on);
+    }
     else if(cmd==1)allow_until=millis()+28000;
     else if(cmd==2&&qg_link_paired()&&!qg_link_wifi())qg_link_action(LINK_TOGGLE);
     else if(cmd==3){

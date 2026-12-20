@@ -2,6 +2,12 @@
 
 此工具将 C 源码直接编译为 ESP32-C5 的 RISC-V 程序，用本机开发密钥签名，生成应用库可识别的 `.qapp` 文件。已支持此 ABI 的栖光系统只需安装应用包，每次编译应用都无须构建或刷写宿主固件。
 
+## 0.20.0 Mac 控制
+
+[Mac 控制](../apps/mac_control/README.md) 使用 15 号和 `--control`。签名头的能力值为 5，支持系统服务与 [Mac 控制接口](qg_control.h)。它在 ABI 1 末尾追加 `api->control`，保留前面的图表接口位置并将 `api->pulse` 置空。`--control` 与 `--pulse` 不能同时使用。旧版系统拒绝能力值 5，已有应用无需重编译。
+
+应用通过只读快照获取当前分组的 8 个键位、连接、播放及会议状态。它负责绘制页面、登记触摸区域、处理左右滑动事件 `QG_CONTROL_NEXT` 和 `QG_CONTROL_PREV`。一次用户操作至多调用一次 `request`，重绘时不得提交请求。宿主等回调返回后再切换分组、打开系统页面或发送预定义命令。配对、敏感操作确认与剪贴板由系统处理。该接口不传递配对密钥及剪贴板正文。
+
 ## 0.15.0 伴侣订阅与图表
 
 使用 `--pulse` 构建时一并启用 `--services`，签名头的能力值为 3。旧包的能力值 0 和 1 及 ABI 1 保持兼容。宿主只在支持该能力时接收新包。参见[接口定义](qg_pulse.h)和[两款独立应用](../apps/dashboards/README.md)。
@@ -108,8 +114,8 @@ void qg_app(const qg_sdk_t *api)
 ```
 
 ```sh
-"$PY" sdk/build_app.py counter.c --id 13 --name 计数器 \
-  --description 点按加一 --version 1 -o build/apps/13.qapp
+"$PY" sdk/build_app.py counter.c --id 16 --name 计数器 \
+  --description 点按加一 --version 1 -o build/apps/16.qapp
 ```
 
 ### 接口和运行约定
@@ -129,7 +135,7 @@ void qg_app(const qg_sdk_t *api)
 | 字节偏移 | 字段 |
 | --- | --- |
 | 0–3 | ASCII 魔数 QAP1 |
-| 4–7 | ABI 1、应用编号 10–31、目标芯片 5、服务标志（0 基础接口，1 需要服务），各 1 字节 |
+| 4–7 | ABI 1、应用编号 10–31、目标芯片 5、能力标志（0 基础接口，1 系统服务，3 伴侣订阅，5 Mac 控制），各 1 字节 |
 | 8–15 | 32 位正整数版本号和 32 位 ELF 字节数 |
 | 16–35 | 名称，最多 18 个 UTF-8 字节，余下填零 |
 | 36–87 | 简介，最多 51 个 UTF-8 字节，余下填零 |

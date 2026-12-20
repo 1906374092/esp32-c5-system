@@ -31,11 +31,11 @@ EMBED(icons);
 EMBED(scenes);
 
 typedef enum { HOME, LIBRARY, RECENTS, SETTINGS, MANAGE, DETAIL, REPLACE,
-               FOCUS, PLANNED, DEVICE, EXTRA, CONFIRM_APP, READ_CARD, NATIVE, ARRANGE, TIME_VIEW, SUN } page_t;
+               FOCUS, PLANNED, DEVICE, EXTRA, CONFIRM_APP, READ_CARD, NATIVE, ARRANGE, TIME_VIEW, SUN, BUTTONS } page_t;
 typedef enum { NONE, GO_HOME, GO_BACK, ALL, TASKS, LAUNCH, EDIT, HIDE, UNPIN, PIN,
                SLOT, UNDO, RESUME, DISMISS, TURN, BRIGHT, SLEEP, MANAGER, STATUS,
                MINUTES, START_PAUSE, RESET_TIMER, GOTO_FOCUS, EXTRA_ACT, VOLUME, SEEK, STORE_TAB, STORE_REFRESH, STORE_QUICK,
-               GRID_STEP, STORE_PAGE, STORE_CONFIRM, STORE_EXEC, CARD_STEP, NATIVE_KEY, CUSTOMIZE, TOGGLE_TILE, SAVE_TILES, NETWORK, SHOW_TIME, SUN_ACT, WIDGET_ACT } action_t;
+               GRID_STEP, STORE_PAGE, STORE_CONFIRM, STORE_EXEC, CARD_STEP, NATIVE_KEY, CUSTOMIZE, TOGGLE_TILE, SAVE_TILES, NETWORK, SHOW_TIME, SUN_ACT, WIDGET_ACT, BUTTON_ACT, OPEN_BUTTONS } action_t;
 typedef struct { int16_t x, y, w, h; action_t op; int arg; } target_t;
 enum { BG=0x101A2D, PANEL=0x1C2940, SOFT=0x273956, WHITE=0xFAFCFF,
        DIM=0xB0BED6, TEAL=0x99BEFF, INK=0x102548, CORAL=0xFFA890, ACCENT=0x3268EB };
@@ -61,6 +61,8 @@ static bool widget_editing;
 static uint32_t widgets_cache_key(void);
 static void widgets_restore_live(void);
 static const char *sd_page_name(void);
+static const char *buttons_page_name(void);
+static bool native_control_active(void);
 static target_t targets[56], active;
 static unsigned target_count;
 static bool pressed, consumed, sleeping;
@@ -72,6 +74,7 @@ static int clamp(int x,int a,int b) { return x<a?a:x>b?b:x; }
 static lv_color_t col(int c) { return lv_color_hex(c); }
 static const char *extra_name(void);
 const char *ui_page(void) {
+    if(page==BUTTONS)return buttons_page_name();
     if(page==SUN)return sd_page_name();
     if(page==EXTRA) return extra_name();
     if(page==SETTINGS) return "display";
@@ -142,6 +145,10 @@ static lv_obj_t *image(lv_obj_t *p,int x,int y,const lv_image_dsc_t *src)
 static void icon(lv_obj_t *p,int x,int y,app_id_t id)
 {
     if(id>0 && id<=APP_PHOTOS) image(p,x,y,&icons[id-1]);
+    else if(id==APP_MAC_CONTROL && (shell_installed(s,id)?qg_installed.item[id].route:qg_available.item[id].route)==QG_NATIVE_ROUTE){
+        lv_obj_t *b=box(p,x,y,50,50,14,0x416AE4,255);
+        for(int i=0;i<4;i++)box(b,10+16*(i%2),10+16*(i/2),14,14,5,i==0?0x7FF0DB:WHITE,255);
+    }
     else if((id==13||id==14) && (shell_installed(s,id)?qg_installed.item[id].route:qg_available.item[id].route)==QG_NATIVE_ROUTE){
         lv_obj_t *b=box(p,x,y,50,50,14,id==13?0x88CFFF:0x66F3CF,255);
         if(id==13){
@@ -582,6 +589,8 @@ static void task_cards(void)
 #include "widgets_ui.inc"
 #include "console_ui.inc"
 #include "sundial_events.inc"
+#include "control_app.inc"
+#include "buttons_ui.inc"
 static const char *sd_page_name(void)
 {
     static const char *names[]={"standby","idle-settings","deck","notices","clipboard","connection","confirmation","notice","keys"};
@@ -604,10 +613,11 @@ static void draw(void)
     if(page!=RECENTS && page!=HOME && page!=LIBRARY)free_faces();
     if(desktop_restore())return;
     if(page==HOME)image(root,0,0,desktop_wall());
-    if(page!=SUN && !(page==HOME&&widget_page) && !(page==EXTRA && (view==WEATHER || view==ASSISTANT)) && page!=MANAGE && page!=NATIVE)
+    if(page!=BUTTONS && page!=SUN && !(page==HOME&&widget_page) && !(page==EXTRA && (view==WEATHER || view==ASSISTANT)) && page!=MANAGE && page!=NATIVE)
         chrome(page==TIME_VIEW?"时钟":page==ARRANGE?"编辑桌面":page==CONFIRM_APP?"卸载应用":page==READ_CARD?app_title(planned):page==EXTRA?titles_x[view]:page==SETTINGS?"显示":page==PLANNED?"应用预览":titles[page]);
     switch(page){
         case HOME: if(widget_page)widgets_draw();else home();break;
+        case BUTTONS: buttons_draw();break;
         case SUN: sd_draw();break;
         case TIME_VIEW: clock_screen();break;
         case LIBRARY: case ARRANGE: app_grid(false);break;
@@ -671,6 +681,10 @@ static void message(const char *text)
 static void open_app(app_id_t id)
 {
     if(!id || id>SHELL_MAX_APPS)return;
+    if(page==NATIVE){
+        if(planned==id)return;
+        go(HOME); // Release the running module before loading a shortcut target.
+    }
     if(!shell_installed(s,id)){
         if(!(qg_available.mask&QG_APP_BIT(id))){message("应用未安装，请检查 TF 卡");return;}
         market_parent=HOME;catalog_tab=true;market_offset=0;
@@ -713,11 +727,14 @@ static void dispatch(action_t op,int arg)
 {
     if(market_busy || pending_native)return;
     switch(op){
+        case OPEN_BUTTONS:buttons_open();break;
+        case BUTTON_ACT:buttons_action(arg);break;
         case WIDGET_ACT: widgets_action(arg);break;
         case SUN_ACT:sd_action(arg);break;
         case GO_HOME: go(HOME); break;
         case GO_BACK:
             switch(page){
+                case BUTTONS:buttons_back();break;
                 case SUN:sd_back();break;
                 case EXTRA:back_extra();break;
                 case SETTINGS:case DEVICE:enter(HUB);break;
@@ -826,6 +843,7 @@ static void handle_hold(void)
         manage_app(active.arg);
     }
 }
+#include "button_actions.inc"
 void ui_pointer(bool down,int x,int y,int64_t now)
 {
     now_ms=now;
@@ -836,15 +854,8 @@ void ui_pointer(bool down,int x,int y,int64_t now)
         pressed=true; since=now; grab_x=x; grab_y=y;
         consumed=false; active=(target_t){0};
         if(sleeping){
-            // Repaint from the latest clock and power samples before revealing the panel.
-            sleeping=false;
-            qg_link_state(&companion);
-            if(!companion.link||sd_locked()||!(companion.flags&QG_NOTIFY))sd_privacy();
-            if(page==SUN&&sd_view==SD_IDLE)go(HOME);
             consumed=true;
-            draw();
-            lv_refr_now(NULL);
-            platform.backlight(s->prefs.brightness);
+            wake_screen();
             return;
         }
         for(unsigned j=target_count;j>0;j--){
@@ -894,9 +905,10 @@ void ui_pointer(bool down,int x,int y,int64_t now)
         return;
     }
     if(page==SUN&&sd_view==SD_IDLE&&dy<-32&&ay>ax){go(HOME);return;}
-    if((page==HOME || (page==SUN && (sd_view==SD_IDLE||sd_view==SD_DECK)))&&dy>=46&&ay>ax){
+    if((page==HOME || native_control_active() || (page==SUN && sd_view==SD_IDLE))&&dy>=46&&ay>ax){
         widget_route(WG_NOTICES);return;
     }
+    if(native_control_active()&&ax>=40&&ax>ay){native_render(dx<0?QG_CONTROL_NEXT:QG_CONTROL_PREV);return;}
     if(page==SUN&&ax>=40&&ax>ay){sd_step(dx<0?1:-1);return;}
     if(grab_y>=H-38 && dy<-32 && ay>ax){dispatch(TASKS,0);return;}
     if(page==RECENTS && (ax>9 || ay>9)){
@@ -930,7 +942,8 @@ static void pulse_poll(void)
     bool active=page==NATIVE&&!sleeping&&qg_native_pulse();
     uint8_t surface=0;
     if(!sleeping){
-        if(active)surface=planned;
+        if(native_control_active())surface=17;
+        else if(active)surface=planned;
         else if(page==HOME&&widget_page)surface=15;
         else if(page==SUN)surface=sd_view==SD_IDLE?16:
             sd_view==SD_NOTICES||sd_view==SD_DETAIL?18:17;
@@ -1000,7 +1013,7 @@ void ui_update(const system_info_t *info,int64_t now)
         last_input=now;
         message("本轮专注已完成");return;
     }
-    if(awake_required() || pending_native || widget_editing || market_busy)last_input=now;
+    if(awake_required() || pending_native || widget_editing || market_busy || (page==BUTTONS && bp_view==BP_TEST))last_input=now;
     if(!pressed && !sleeping && page==SUN && sd_view==SD_IDLE && sd_auto_idle &&
         (!(sd_prefs&SD_POWER)||!sys.external_power)){
         if(s->prefs.sleep_s){sleeping=true;sd_photo_release();platform.backlight(0);}
@@ -1048,7 +1061,7 @@ void ui_init(shell_model_t *state,const ui_platform_t *ops,int64_t now)
     now_ms=last_input=now;
     sys.battery=-1;
     services_init();
-    widgets_init();sd_init();
+    widgets_init();sd_init();buttons_init();
 #ifndef ESP_PLATFORM
     if(!getenv("QG_WIDGET_PREVIEW"))widget_page=0;
 #endif
@@ -1089,8 +1102,7 @@ void ui_compat_close(void){go(HOME);native_forget(11);shell_close(s,11);}
 int ui_sd_layout(void){return page==HOME?widget_page:-1;}
 void ui_sd_test(int cmd){
     sleeping=false;last_input=now_ms;sd_auto_idle=false;sd_photo_release();
-    if(cmd==38)widget_route(WG_DECK);
-    else if(cmd==35 && sys.external_power && (sd_prefs&SD_POWER)){
+    if(cmd==35 && sys.external_power && (sd_prefs&SD_POWER)){
         go(HOME);last_input=now_ms-((s->prefs.sleep_s?s->prefs.sleep_s:120)*1000LL+1);
         ui_update(&sys,now_ms);
     }else if(cmd==35||cmd==36){
@@ -1101,6 +1113,15 @@ void ui_sd_test(int cmd){
         if(cmd==37)sleeping=true;
     }
     sd_lamp();
+}
+bool ui_buttons_probe(void){
+    buttons_open();
+    buttons_action(BP_TRY);
+    if(strcmp(ui_page(),"button-test"))return false;
+    for(int i=1;i<=QG_BTN_BOOT_LONG;i++)ui_button(i,now_ms);
+    bool ok=!strcmp(ui_page(),"button-test")&&!sleeping;
+    go(HOME);
+    return ok;
 }
 void pulse_test_open(int id){pending_native=id;ui_launch_result(id,true);}
 void pulse_test_exit(void){

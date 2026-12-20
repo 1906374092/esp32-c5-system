@@ -102,6 +102,7 @@ static const char *card_status(app_id_t id)
 }
 static void hub(void)
 {
+    button(land()?123:92,6,80,35,"实体按键",OPEN_BUTTONS,0,false);
     static const struct {
         const char *name,*symbol;
         int code,color;

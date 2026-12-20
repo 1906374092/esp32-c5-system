@@ -468,8 +468,11 @@ static void wg_toolbar(void)
     static const int glyphs[]={SD_COMMAND,SD_MUSIC,SD_CODE,SD_CLIP,SD_DAWN};
     static const int from[]={0x5598FF,0xFF889C,0x2CCFB2,0xBA97FF,0xFFBC73};
     static const int to[]={0x3C54C8,0xDA334F,0x07846C,0x7740D2,0xEB6552};
-    for(int i=0;i<5;i++){
-        int cx=13+(W-26)*(2*i+1)/10;
+    bool has_control=shell_installed(s,APP_MAC_CONTROL)&&!shell_hidden(s,APP_MAC_CONTROL) &&
+                     qg_installed.item[APP_MAC_CONTROL].route==QG_NATIVE_ROUTE;
+    int start=has_control?0:1;
+    for(int i=start;i<5;i++){
+        int cx=13+(W-26)*(2*(i-start)+1)/(2*(5-start));
         lv_obj_t *b=box(root,cx-18,H-81,37,37,12,from[i],255);
         lv_obj_set_style_bg_grad_color(b,col(to[i]),0);
         lv_obj_set_style_bg_grad_dir(b,LV_GRAD_DIR_VER,0);

@@ -1,5 +1,6 @@
 #pragma once
 #include "shell_model.h"
+#include "qg_buttons.h"
 #include <time.h>
 
 typedef struct {
@@ -28,6 +29,7 @@ bool qg_option_set(const char *key, uint8_t value);
 
 void ui_init(shell_model_t *state, const ui_platform_t *platform, int64_t now);
 void ui_update(const system_info_t *info, int64_t now);
+void ui_button(qg_button_event_t event,int64_t now);
 void ui_pointer(bool down, int x, int y, int64_t now);
 const char *ui_page(void);
 

@@ -3,7 +3,7 @@ static void widget_route(int kind)
     sd_auto_idle=false;
     switch(kind){
         case WG_IDLE:sd_show(SD_IDLE);break;
-        case WG_DECK:sd_show(SD_DECK);break;
+        case WG_DECK:open_app(APP_MAC_CONTROL);break;
         case WG_CLIP:sd_show(SD_CLIPS);break;
         case WG_MUSIC:sd_scene_open(SD_SONG_VIEW);break;
         case WG_NOTICES:sd_show(SD_NOTICES);break;
@@ -28,13 +28,12 @@ static void sd_send(int id,uint32_t arg){
     sd_wait=qg_link_send(id,arg);
     if(!sd_wait){message("暂不可用，请检查连接与权限");return;}
     sd_sent_ms=now_ms;sd_pending_id=id;notice=NULL;sd_link_poll=0;
-    if(sd_ack_mark&&page==SUN&&sd_view==SD_DECK){
+    if(native_control_active()&&sd_ack_mark){
         lv_obj_set_hidden(sd_ack_mark,true);sd_success_until=0;
     }
 }
 static void sd_step(int step){
     if(sd_view==SD_IDLE)sd_select((sd_scene+SD_COUNT+step)%SD_COUNT);
-    else if(sd_view==SD_DECK)sd_profile=(sd_profile+3+step)%3;
     else if(sd_view==SD_KEY_EDIT&&sd_key_index>=0)sd_key_choice=qg_deck_step(sd_key_choice,step);
     else {if(step<0)sd_back();return;}
     draw();
@@ -131,7 +130,7 @@ static EXT_RAM_BSS_ATTR struct {uint32_t seq,us;} sd_marks[240];
 static unsigned sd_mark_count;
 static int64_t sd_start;
 bool ui_sd_probe(unsigned id){
-    if(page!=SUN||sd_view!=SD_DECK||sd_wait||!companion.link||!(companion.flags&2048))return false;
+    if(!native_control_active()||sd_wait||!companion.link||!(companion.flags&2048))return false;
     sd_start=esp_timer_get_time();
     sd_send(id,0);
     return sd_wait!=0;
@@ -174,18 +173,18 @@ static void sd_poll(bool clock_changed){
     sd_agenda();
     if(sleeping)return;
     bool paint=false;
-    if(page==SUN&&sd_ack_mark&&sd_success_until&&now_ms>=sd_success_until){
+    if(native_control_active()&&sd_ack_mark&&sd_success_until&&now_ms>=sd_success_until){
         lv_obj_set_hidden(sd_ack_mark,true);sd_success_until=0;
     }
     if(now_ms>=sd_link_poll){
-        sd_link_poll=now_ms+(sd_wait?12:page==SUN&&sd_view!=SD_IDLE?75:260);
+        sd_link_poll=now_ms+(sd_wait?12:(native_control_active()||(page==SUN&&sd_view!=SD_IDLE))?75:260);
         uint32_t old=companion.flags,rev=companion.revision;
         int link=companion.link,profile=companion.profile;
         static EXT_RAM_BSS_ATTR qg_link_state_t previous;
         previous=companion;
         qg_link_state(&companion);
         bool change=link!=companion.link||old!=companion.flags||rev!=companion.revision;
-        if(change&&page==SUN&&sd_view==SD_DECK){
+        if(change&&native_control_active()){
             previous.revision=companion.revision;previous.pos=companion.pos;
             previous.ack_seq=companion.ack_seq;previous.ack_id=companion.ack_id;
             previous.ack_us=companion.ack_us;previous.ack_status=companion.ack_status;
@@ -210,9 +209,9 @@ static void sd_poll(bool clock_changed){
             int status=companion.ack_seq==sd_wait?companion.ack_status:QG_ACK_TIMEOUT;
             static const char *messages[]={"Mac 已执行","控制权限未开启","Mac 已锁定","操作不可用","操作未完成","指令超时"};
             sd_wait=0;
-            if(page==SUN){
+            if(page==SUN||native_control_active()){
                 if(status)message(messages[clamp(status,0,5)]);
-                else if(sd_view==SD_DECK&&sd_ack_mark){
+                else if(native_control_active()&&sd_ack_mark){
                     sd_success_until=now_ms+780;
                     lv_obj_set_hidden(sd_ack_mark,false);
 #ifdef QG_PULSE_TEST
@@ -221,6 +220,7 @@ static void sd_poll(bool clock_changed){
                 }else if(sd_view==SD_CLIPS)message("Mac 已执行");
             }
         }
+        if(change&&native_control_active())paint=true;
         if(page==SUN){
             if(sd_view==SD_IDLE){
                 static bool prev_busy;
@@ -232,7 +232,7 @@ static void sd_poll(bool clock_changed){
                 prev_busy=busy;
                 if((old^companion.flags)&QG_LOCKED)paint=true;
                 if((sd_scene==SD_SONG_VIEW||sd_scene==SD_NET_VIEW)&&change)paint=true;
-            }else if(change&&(sd_view==SD_DECK||sd_view==SD_NOTICES||sd_view==SD_CLIPS||sd_view==SD_CONNECTION))paint=true;
+            }else if(change&&(sd_view==SD_NOTICES||sd_view==SD_CLIPS||sd_view==SD_CONNECTION))paint=true;
         }
     }
     if(page==SUN&&sd_view==SD_IDLE){

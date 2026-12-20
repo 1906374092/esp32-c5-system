@@ -1,5 +1,7 @@
 // Requires the diagnostic firmware and a local USB command. No persistent setting changes.
 extern void ui_sd_test(int cmd), pulse_test_exit(void);
+static bool pulse_launch(unsigned id);
+extern const char *pulse_test_result(void);
 extern int board_pwm_test(void);
 extern int board_pwm_sent(void);
 extern unsigned qg_test_packets(void);
@@ -52,6 +54,7 @@ static bool sd_test_command(unsigned cmd){
     sd_test=(typeof(sd_test)){0};
     pulse_test_exit();
     model.recent_count=0;
+    if(cmd==38)return pulse_launch(APP_MAC_CONTROL);
     ui_sd_test(cmd);
     lv_refr_now(display);
     if(cmd<=33){
@@ -70,11 +73,14 @@ static bool sd_test_command(unsigned cmd){
             int w=k?320:480,h=k?480:320;
             ui_sd_test(39);lv_refr_now(display);
             render_tap(w-24,22);render_tap(34,20);
-            render_tap(13+(w-26)/10,h-63);
-            ok=ok&&!strcmp(ui_page(),"deck");
+            if(!pulse_launch(APP_MAC_CONTROL))return false;
+            ok=ok&&!strcmp(pulse_test_result(),"CONTROL");
             render_tap(w/2,22);render_tap(w-32,23);
             ok=ok&&!strcmp(ui_page(),"keys");
-            render_tap(29,22);render_tap(w/2,h-17);
+            ui_button(QG_BTN_BOOT_DOUBLE,millis());
+            ok=ok&&!strcmp(ui_page(),"tasks");
+            ui_button(QG_BTN_BOOT_CLICK,millis());
+            ok=ok&&!strcmp(ui_page(),"home");
             render_tap(w-77,21);ok=ok&&!strcmp(ui_page(),"notices");
             render_tap(28,22);
             render_tap(13+(w-26)*9/10,h-63);

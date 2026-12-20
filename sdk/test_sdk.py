@@ -53,6 +53,23 @@ class SDKTest(unittest.TestCase):
         raw = sdk.build([app], sdk.compiler(), services=True)
         self.assertTrue(0 < sdk.check_elf(raw) <= 256 * 1024)
 
+    def test_control_app(self):
+        root = sdk.SDK.parent / "apps/mac_control"
+        src = [root / "control.c"]
+        raw = sdk.build(src, sdk.compiler(), control=True)
+        self.assertTrue(0 < sdk.check_elf(raw) <= 256 * 1024)
+        data = (root / "15.qapp").read_bytes()
+        header = sdk.HEADER.unpack_from(data)
+        self.assertEqual(header[:6], (b"QAP1", 1, 15, 5, 5, 1))
+        self.assertEqual(header[7].rstrip(b"\0").decode(), "Mac 控制")
+        end = sdk.HEADER.size + header[6]
+        pub = serialization.load_der_public_key((sdk.SDK / "qg_dev_pub.der").read_bytes())
+        pub.verify(data[end:], data[:end], ec.ECDSA(hashes.SHA256()))
+        with self.assertRaises(ValueError):
+            sdk.package(raw, 11, 1, "测试", "错误编号", None, control=True)
+        with self.assertRaises(ValueError):
+            sdk.build(src, sdk.compiler(), control=True, pulse=True)
+
     def test_limits(self):
         for name in ("", "   ", "a|b", "换\n行", "限" * 7):
             with self.assertRaises(ValueError):

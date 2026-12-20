@@ -144,7 +144,8 @@ static void sd_select(int scene){
     sd_lamp();
 }
 static void sd_show(int view){
-    int old=page==SUN?sd_view:-1;
+    if(view==SD_DECK){open_app(APP_MAC_CONTROL);return;}
+    int old=native_control_active()?SD_DECK:page==SUN?sd_view:-1;
     if(old==SD_IDLE&&view!=old)sd_photo_release();
     if(old!=SD_CONFIRM && old!=SD_DETAIL && old!=SD_KEY_EDIT)sd_return=old;
     sd_view=view;sd_slider_value=-1;

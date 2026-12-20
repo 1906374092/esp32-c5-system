@@ -57,13 +57,16 @@ def check_elf(raw):
     return size
 
 
-def build(sources, cc, *, services=False, pulse=False):
+def build(sources, cc, *, services=False, pulse=False, control=False):
+    if control and pulse:
+        raise ValueError("请选择 --control 或 --pulse 中的一种")
     with tempfile.TemporaryDirectory(prefix="qg-app-") as tmp:
         out = Path(tmp) / "app.elf"
         subprocess.run([
             cc, "-std=c11", "-march=rv32imac_zicsr_zifencei", "-mabi=ilp32",
-            *(["-DQG_REQUIRE_SERVICES=1"] if services or pulse else []),
+            *(["-DQG_REQUIRE_SERVICES=1"] if services or pulse or control else []),
             *(["-DQG_REQUIRE_PULSE=1"] if pulse else []),
+            *(["-DQG_REQUIRE_CONTROL=1"] if control else []),
             "-Os", "-Wall", "-Wextra", "-Werror", "-fPIC", "-fvisibility=hidden",
             "-ffreestanding", "-fno-builtin", "-ffunction-sections", "-fdata-sections",
             "-nostartfiles", "-nostdlib", "-shared",
@@ -79,10 +82,13 @@ def field(text, limit):
     return text.encode()
 
 
-def package(raw, app_id, version, name, description, keyfile, *, services=False, pulse=False):
+def package(raw, app_id, version, name, description, keyfile, *, services=False, pulse=False, control=False):
     if not 10 <= app_id <= 31 or not 1 <= version <= 0xffffffff or name == "设置":
         raise ValueError("应用编号、版本号或名称无效")
-    header = HEADER.pack(b"QAP1", 1, app_id, 5, 3 if pulse else int(services), version, len(raw),
+    if control and (app_id != 15 or pulse):
+        raise ValueError("Mac 控制能力仅分配给 15 号应用，且不能与 --pulse 混用")
+    flags = 5 if control else 3 if pulse else int(services)
+    header = HEADER.pack(b"QAP1", 1, app_id, 5, flags, version, len(raw),
                          field(name, 18), field(description, 51))
     if os.name == "posix" and keyfile.stat().st_mode & 0o077:
         raise ValueError("请将开发密钥的文件权限设为 600")
@@ -109,16 +115,17 @@ def main():
     parser.add_argument("--cc", type=Path)
     parser.add_argument("--services", action="store_true", help="需要栖光 0.9.0 起提供的异步服务接口")
     parser.add_argument("--pulse", action="store_true", help="需要栖光 0.15.0 的伴侣数据和图表接口，包含 --services")
+    parser.add_argument("--control", action="store_true", help="Mac 控制应用的授权操作及交互接口，包含 --services")
     parser.add_argument("-o", "--out", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.out.suffix != ".qapp":
             raise ValueError("输出文件须以 .qapp 结尾")
         raw = build([src.resolve(strict=True) for src in args.sources],
-                    args.cc.resolve() if args.cc else compiler(), services=args.services, pulse=args.pulse)
+                    args.cc.resolve() if args.cc else compiler(), services=args.services, pulse=args.pulse, control=args.control)
         span = check_elf(raw)
         data = package(raw, args.id, args.version, args.name, args.description, args.key,
-                       services=args.services, pulse=args.pulse)
+                       services=args.services, pulse=args.pulse, control=args.control)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=args.out.parent) as tmp:
             path = Path(tmp) / args.out.name

@@ -2,7 +2,7 @@
 # Exercise the same renderer, timer and pointer paths used on the board.
 set -eu
 cd "$(dirname "$0")/.."
-export QG_DEMO=1 QG_WIDGET_PREVIEW=1
+export QG_CONTROL_MOCK=1 QG_DEMO=1 QG_WIDGET_PREVIEW=1
 if [ -z "${QG_WIDGET_EXE:-}" ]; then
     export PREVIEW_BUILD="${PREVIEW_BUILD:-../../work/m19-preview}"
     make -j 4 -f tests/preview.mk all

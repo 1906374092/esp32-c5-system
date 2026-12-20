@@ -1,7 +1,8 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
-#if defined(QG_REQUIRE_PULSE) || defined(QG_HOST_PULSE)
+#include "qg_control.h"
+#if defined(QG_REQUIRE_PULSE) || defined(QG_HOST_PULSE) || defined(QG_REQUIRE_CONTROL)
 #include "qg_pulse.h"
 #endif
 
@@ -9,7 +10,7 @@
 // only during qg_app(). State contains values, never code or object pointers.
 #define QG_ABI 1
 #define QG_STATE_BYTES 512
-#if defined(QG_REQUIRE_SERVICES) || defined(QG_HOST_SERVICES)
+#if defined(QG_REQUIRE_SERVICES) || defined(QG_HOST_SERVICES) || defined(QG_REQUIRE_CONTROL)
 // The signed package's services flag prevents older hosts from calling this ABI.
 #define QG_SERVICES_VERSION 1
 #define QG_ACTION_SERVICE (-2)
@@ -55,11 +56,14 @@ typedef struct {
                    uint32_t fg,int font_px,const char *s);
     int (*format)(char *dst,size_t n,const char *fmt,...);
     void (*result)(const char *value);
-#if defined(QG_REQUIRE_SERVICES) || defined(QG_HOST_SERVICES)
+#if defined(QG_REQUIRE_SERVICES) || defined(QG_HOST_SERVICES) || defined(QG_REQUIRE_CONTROL)
     const qg_services_t *services;
 #endif
-#if defined(QG_REQUIRE_PULSE) || defined(QG_HOST_PULSE)
+#if defined(QG_REQUIRE_PULSE) || defined(QG_HOST_PULSE) || defined(QG_REQUIRE_CONTROL)
     const qg_pulse_t *pulse;
+#endif
+#if defined(QG_REQUIRE_CONTROL) || defined(QG_HOST_PULSE) || defined(QG_CONTROL_PREVIEW)
+    const qg_control_t *control;
 #endif
 } qg_sdk_t;
 #ifdef __cplusplus

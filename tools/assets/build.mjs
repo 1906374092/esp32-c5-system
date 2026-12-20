@@ -97,7 +97,7 @@ if (mode !== 'images') {
         const s=readFileSync(join(main,file),'utf8');
         for(const m of s.matchAll(/"(?:[^"\\\n]|\\.)*"/g)) strings+=m[0];
     }
-    for(const file of ['calculator/calculator.c','service_demo/service_demo.c']) {
+    for(const file of ['calculator/calculator.c','service_demo/service_demo.c','mac_control/control.c']) {
         const sample=readFileSync(join(main,'../apps',file),'utf8');
         for(const m of sample.matchAll(/"(?:[^"\\\n]|\\.)*"/g)) strings+=m[0];
     }

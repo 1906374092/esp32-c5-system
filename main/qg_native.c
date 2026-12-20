@@ -26,7 +26,8 @@ extern const unsigned char dev_key[] asm("_binary_qg_dev_pub_der_start");
 extern const unsigned char dev_key_end[] asm("_binary_qg_dev_pub_der_end");
 
 static esp_elf_t module;
-static bool uses_pulse;
+static bool uses_pulse,uses_control;
+bool qg_native_control(void) { return uses_control; }
 bool qg_native_pulse(void) { return uses_pulse; }
 static qg_native_timing_t timing;
 
@@ -45,7 +46,7 @@ static bool header_ok(const header_t *h, uint8_t id)
         id >= 10 && id <= SHELL_MAX_APPS && h->id == id && h->target == 5 &&
         (h->flags <= 1
 #ifdef QG_HOST_PULSE
-         || h->flags == 3
+         || h->flags == 3 || (h->flags == 5 && id == QG_CONTROL_APP_ID)
 #endif
         ) && h->version && !memcmp(h->reserved, zero, sizeof zero) &&
         h->length >= sizeof(elf32_hdr_t) && h->length <= MAX_ELF &&
@@ -152,6 +153,7 @@ bool qg_native_load(const char *path, uint8_t id, const uint8_t digest[32])
     bool ok = !memcmp(info.digest, digest, 32) && !esp_elf_init(&module) &&
         !esp_elf_relocate(&module, buf + sizeof(header_t), len) && module.entry;
     uses_pulse=ok && buf[7]==3;
+    uses_control=ok && buf[7]==5;
     heap_caps_free(buf);
     if (!ok) {
         esp_elf_deinit(&module);
@@ -185,7 +187,7 @@ bool qg_native_call(const qg_sdk_t *api)
 
 void qg_native_unload(void)
 {
-    uses_pulse=false;
+    uses_pulse=uses_control=false;
     esp_elf_deinit(&module);
 }
 

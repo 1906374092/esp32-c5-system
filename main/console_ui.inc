@@ -98,75 +98,6 @@ static void sd_idle_draw(void){
     hit(W/2-62,H-23,124,23,GO_HOME,0);
     sd_progress_update();
 }
-static unsigned sd_active_flag(int key){
-    switch(key){
-        case QG_CMD_PLAY:return QG_PLAYING;
-        case QG_CMD_MIC:return QG_MIC;
-        case QG_CMD_CAM:return QG_CAM;
-        case QG_CMD_SHARE:return QG_SHARE;
-        case QG_CMD_JOIN:return QG_MEETING;
-        case QG_CMD_MUTE:return QG_MUTED;
-        case QG_CMD_FOCUS:return QG_FOCUSED;
-        case QG_CMD_DND:return QG_DND;
-        default:return 0;
-    }
-}
-static void sd_console(void){
-    static const char *profiles[]={"常用","影音","会议"};
-    sd_icon(root,14,12,sd_locked()?SD_LOCK:companion.link?SD_MAC:SD_OFF,companion.link?SD_MINT:DIM);
-    left(root,43,15,55,F14,WHITE,sd_channel());sd_tap(0,0,85,45,SD_OPEN+SD_CONNECTION);
-    int tw=land()?55:46,tx=W/2-3*tw/2+(land()?0:9);
-    for(int i=0;i<3;i++){
-        if(i==sd_profile)box(root,tx+i*tw,6,tw,33,11,0x34455D,255);
-        mid(root,tx+i*tw,14,tw,F14,i==sd_profile?WHITE:DIM,profiles[i]);
-        sd_tap(tx+i*tw,0,tw,45,SD_PROFILE+i);
-    }
-    sd_hot(W-54,1,SD_EDIT,WHITE,SD_EDIT_KEY);
-    sd_ack_mark=sd_icon(root,W-76,11,SD_CHECK,SD_MINT);
-    if(now_ms>=sd_success_until)lv_obj_set_hidden(sd_ack_mark,true);
-    int cols=land()?4:2,cw=(W-18)/cols,ch=(H-124)/(8/cols);
-    for(int i=0;i<8;i++){
-        int x=13+(i%cols)*cw,y=48+i/cols*ch,k=sd_key(i);
-        bool active_key=companion.flags&sd_active_flag(k),accent=active_key||(sd_profile==0&&i==0);
-        int c=accent?INK:sd_keys[k].color;
-        lv_obj_t *b=box(root,x,y,cw-8,ch-8,17,accent?sd_keys[k].color:0x233249,255);
-        sd_icon(b,(cw-8)/2-12,(ch-8)/2-26,k==QG_CMD_PLAY&&active_key?SD_PAUSE:sd_keys[k].glyph,c);
-        const char *name=sd_keys[k].title;
-        if(active_key){
-            if(k==QG_CMD_PLAY)name="暂停";
-            if(k==QG_CMD_JOIN)name="退出会议";
-            if(k==QG_CMD_MUTE)name="取消静音";
-            if(k==QG_CMD_SHARE)name="停止共享";
-        }
-        mid(b,0,ch/2+3,cw-8,F14,accent?INK:WHITE,name);
-        if(sd_wait&&k==sd_pending_id)box(b,cw-25,10,6,6,3,c,255);
-        sd_tap(x,y,cw-8,ch-8,k);
-    }
-    int y=H-80,w=(W-34)/2;
-    box(root,13,y,w,40,14,PANEL,255);
-    sd_icon(root,20,y+8,companion.flags&QG_MUTED?SD_MUTE:SD_VOLUME,WHITE);
-    sd_tap(11,y,39,40,QG_CMD_MUTE);
-    sd_rail_x=55;sd_rail_w=w-80;
-    box(root,sd_rail_x,y+17,sd_rail_w,5,3,0x485A71,255);
-    int v=sd_slider_value>=0?sd_slider_value:companion.link?companion.volume:255;
-    char val[8]="--";
-    if(v<=100){
-        int fill=sd_rail_w*v/100;
-        sd_volume_fill=box(root,sd_rail_x,y+17,fill,5,3,SD_MINT,255);
-        sd_volume_thumb=box(root,sd_rail_x+fill-5,y+14,11,11,6,SD_MINT,255);
-        snprintf(val,sizeof val,"%d",v);
-    }
-    sd_volume_value=mid(root,w-23,y+11,34,F14,WHITE,val);
-    sd_tap(50,y,w-42,40,SD_VOLUME_SET);
-    int x=W-w-13;
-    box(root,x,y,w,40,14,PANEL,255);
-    if(land())sd_album(root,x+5,y+4,32);
-    int ax=x+(land()?47:10);
-    sd_text(root,ax,y+11,x+w-43-ax,F14,WHITE,companion.title[0]&&!sd_locked()?companion.title:"Mac 音乐");
-    sd_tap(x,y,w-42,40,QG_CMD_MEDIA);
-    sd_hot(x+w-43,y-1,companion.flags&QG_PLAYING?SD_PAUSE:SD_PLAY,SD_MINT,QG_CMD_PLAY);
-    navigation_bar();
-}
 static void sd_header(const char *name){
     sd_hot(8,3,SD_LEFT,WHITE,SD_BACK);
     left(root,53,14,W-158,F18,WHITE,name);
@@ -197,7 +128,7 @@ static void sd_modal(void){
         if(sys.battery<0)strcpy(status,sys.external_power?"USB 供电":"电量未知");
         else snprintf(status,sizeof status,"电量 %d%%   %s",sys.battery,sys.charging?"正在充电":sys.external_power?"已接电源":"电池供电");
         sd_row(0,SD_MAC,SD_BLUE,sd_channel(),companion.link?"已连接栖光伴侣":"打开 Mac 状态进行配对",SD_CONNECT,-1,4);
-        sd_row(1,SD_COMMAND,SD_MINT,"Mac 快捷台",companion.flags&QG_CONTROL?"已允许控制":"在伴侣中开启快捷控制",SD_OPEN+SD_DECK,-1,4);
+        sd_row(1,SD_COMMAND,SD_MINT,"Mac 控制",companion.flags&QG_CONTROL?"已允许控制":"在伴侣中开启快捷控制",SD_OPEN+SD_DECK,-1,4);
         sd_row(2,SD_BOLT,SD_GOLD,status,"显示与背光",SD_MANUAL,-1,4);
         sd_row(3,SD_AUTO,SD_PURPLE,"智能待机","选择场景与亮度策略",SD_OPEN+SD_OPTIONS,-1,4);
     }else if(sd_view==SD_NOTICES){
@@ -256,6 +187,5 @@ static void sd_modal(void){
 static void sd_draw(void){
     sd_progress=sd_position=sd_ack_mark=sd_volume_fill=sd_volume_thumb=sd_volume_value=NULL;
     if(sd_view==SD_IDLE)sd_idle_draw();
-    else if(sd_view==SD_DECK)sd_console();
     else sd_modal();
 }

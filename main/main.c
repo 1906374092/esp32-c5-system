@@ -497,7 +497,7 @@ void app_main(void)
 {
     uint32_t flash=0;
     esp_flash_get_size(esp_flash_default_chip,&flash);
-    ESP_LOGI(TAG,"Qiguang OS 0.19.1 | flash=%lu PSRAM=%u",(unsigned long)flash,esp_psram_get_size());
+    ESP_LOGI(TAG,"Qiguang OS 0.20.0 | flash=%lu PSRAM=%u",(unsigned long)flash,esp_psram_get_size());
     state.flash_mb=flash>>20;state.ram_mb=esp_psram_get_size()>>20;
     const esp_app_desc_t *app=esp_app_get_description();
     snprintf(state.version,sizeof state.version,"%.12s · %02x%02x%02x",app->version,app->app_elf_sha256[0],app->app_elf_sha256[1],app->app_elf_sha256[2]);
@@ -531,6 +531,9 @@ void app_main(void)
     qg_ble_init();
     qg_audio_init();
     qg_link_init();
+    esp_err_t keys=board_buttons_init();
+    if(keys!=ESP_OK)ESP_LOGW(TAG,"physical buttons unavailable: %s",esp_err_to_name(keys));
+    else ESP_LOGI(TAG,"physical buttons ready");
     ui_init(&model,&ops,millis());
     ui_update(&state,millis());
     lv_refr_now(display);
@@ -631,6 +634,16 @@ void app_main(void)
         if(touched||down) ui_pointer(touched,tx,ty,now);
         if(down&&!touched) ESP_LOGI(TAG,"page %s",ui_page());
         down=touched;
+        if(!down && keys==ESP_OK){
+            qg_button_event_t key=board_button_next();
+            if(key!=QG_BTN_NONE){
+                ui_button(key,now);
+#ifdef QG_PULSE_TEST
+                ESP_LOGI("pulse","key=%d page=%s",key,ui_page());
+#endif
+                now=millis();
+            }
+        }
         if(now>=clock_at){state.rtc_valid=board_rtc_read(&state.local);clock_at=now+1000;}
         if(now>=power_at){
             state.battery=board_battery_percent();

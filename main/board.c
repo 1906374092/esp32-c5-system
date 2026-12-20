@@ -12,8 +12,10 @@
 #include "esp_lcd_io_spi.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "esp_vfs_fat.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "sdmmc_cmd.h"
@@ -21,7 +23,7 @@
 #define TAG "board"
 #define HOST SPI2_HOST
 enum { LCD_CS = 8, TF_CS = 9 };
-enum { EXIO_DIR = 0x02, EXIO_OUT = 0x03, EXIO_PWM = 0x05 };
+enum { EXIO_DIR = 0x02, EXIO_OUT = 0x03, EXIO_IN = 0x04, EXIO_PWM = 0x05 };
 enum { PORTRAIT_W = 320, PORTRAIT_H = 480, SPI_MAX_BYTES = 32768 };
 
 static i2c_master_bus_handle_t i2c;
@@ -145,6 +147,93 @@ void board_brightness(uint8_t percent)
     last_duty=err==ESP_OK?(int)(percent*255U/100):-1;
 #endif
     if (err != ESP_OK) ESP_LOGW(TAG, "Backlight PWM: %s", esp_err_to_name(err));
+}
+
+// BOOT is an active-low strap. PWR is inverted by T3 onto CH32V003 EXIO6,
+// already configured as an input alongside the reset and amplifier outputs.
+enum { BUTTON_BOOT=GPIO_NUM_28, BUTTON_POWER_MASK=1u<<6, BUTTON_POLL_MS=20 };
+typedef struct { uint32_t when; qg_button_event_t event; } button_msg_t;
+static QueueHandle_t button_events;
+static unsigned button_hold=600;
+
+static uint32_t button_ms(void){return (uint32_t)(esp_timer_get_time()/1000);}
+
+void board_button_hold_ms(unsigned ms)
+{
+    __atomic_store_n(&button_hold,qg_button_hold(ms),__ATOMIC_RELAXED);
+}
+
+qg_button_event_t board_button_next(void)
+{
+    button_msg_t msg;
+    while(button_events && xQueueReceive(button_events,&msg,0)==pdTRUE){
+        // Never replay a stale voice or power action after a long UI stall.
+        if(button_ms()-msg.when<1500)return msg.event;
+    }
+    return QG_BTN_NONE;
+}
+
+static void IRAM_ATTR button_edge(void *arg)
+{
+    BaseType_t wake=pdFALSE;
+    vTaskNotifyGiveFromISR((TaskHandle_t)arg,&wake);
+    if(wake)portYIELD_FROM_ISR();
+}
+
+static void button_sample(qg_button_state_t *key,bool boot,bool pressed,uint32_t now)
+{
+    unsigned hold=__atomic_load_n(&button_hold,__ATOMIC_RELAXED);
+    button_msg_t msg={now,qg_button_sample(key,boot,pressed,now,hold)};
+    if(msg.event!=QG_BTN_NONE)xQueueSend(button_events,&msg,0);
+}
+
+static void button_task(void *unused)
+{
+    (void)unused;
+    qg_button_state_t boot={0},power={0};
+    uint32_t poll=button_ms()-BUTTON_POLL_MS;
+    for(;;){
+        uint32_t now=button_ms();
+        button_sample(&boot,true,gpio_get_level(BUTTON_BOOT)==0,now);
+        if(now-poll>=BUTTON_POLL_MS){
+            poll=now;
+            // IDF serializes the combined write/read with touch and audio.
+            // A failed sample must not act like a release or complete a click.
+            uint8_t reg=EXIO_IN,level;
+            if(i2c_master_transmit_receive(exio,&reg,1,&level,1,8)==ESP_OK)
+                button_sample(&power,false,(level&BUTTON_POWER_MASK)!=0,button_ms());
+            else power=(qg_button_state_t){0};
+        }
+        uint32_t elapsed=button_ms()-poll;
+        uint32_t wait=elapsed<BUTTON_POLL_MS?BUTTON_POLL_MS-elapsed:1;
+        TickType_t ticks=pdMS_TO_TICKS(wait);
+        ulTaskNotifyTake(pdTRUE,ticks?ticks:1);
+    }
+}
+
+esp_err_t board_buttons_init(void)
+{
+    if(!exio || button_events)return ESP_ERR_INVALID_STATE;
+    const gpio_config_t input={
+        .pin_bit_mask=1ULL<<BUTTON_BOOT, .mode=GPIO_MODE_INPUT,
+        .pull_up_en=GPIO_PULLUP_ENABLE, .intr_type=GPIO_INTR_DISABLE,
+    };
+    ESP_RETURN_ON_ERROR(gpio_config(&input),TAG,"BOOT input");
+    button_events=xQueueCreate(8,sizeof(button_msg_t));
+    if(!button_events)return ESP_ERR_NO_MEM;
+    TaskHandle_t task=NULL;
+    if(xTaskCreate(button_task,"qg_keys",3072,NULL,6,&task)!=pdPASS){
+        vQueueDelete(button_events);
+        button_events=NULL;
+        return ESP_ERR_NO_MEM;
+    }
+    // The camera can already own the global GPIO ISR service. Periodic
+    // sampling remains available if no interrupt slot is free.
+    esp_err_t err=gpio_install_isr_service(0);
+    if(err==ESP_OK || err==ESP_ERR_INVALID_STATE)err=gpio_isr_handler_add(BUTTON_BOOT,button_edge,task);
+    if(err==ESP_OK)err=gpio_set_intr_type(BUTTON_BOOT,GPIO_INTR_ANYEDGE);
+    if(err!=ESP_OK)ESP_LOGW(TAG,"BOOT using polling (%s)",esp_err_to_name(err));
+    return ESP_OK;
 }
 
 bool board_touch(int *x, int *y)
