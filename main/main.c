@@ -497,7 +497,7 @@ void app_main(void)
 {
     uint32_t flash=0;
     esp_flash_get_size(esp_flash_default_chip,&flash);
-    ESP_LOGI(TAG,"Qiguang OS 0.19.0 | flash=%lu PSRAM=%u",(unsigned long)flash,esp_psram_get_size());
+    ESP_LOGI(TAG,"Qiguang OS 0.19.1 | flash=%lu PSRAM=%u",(unsigned long)flash,esp_psram_get_size());
     state.flash_mb=flash>>20;state.ram_mb=esp_psram_get_size()>>20;
     const esp_app_desc_t *app=esp_app_get_description();
     snprintf(state.version,sizeof state.version,"%.12s · %02x%02x%02x",app->version,app->app_elf_sha256[0],app->app_elf_sha256[1],app->app_elf_sha256[2]);

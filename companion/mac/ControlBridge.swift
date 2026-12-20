@@ -3,16 +3,16 @@ import Foundation
 
 extension MacAction {
     var title:String {
-        ["进入工作","终端","VS Code","运行构建","截取区域","剪贴板","专注计时","锁定 Mac",
+        ["运行构建","截取区域","剪贴板","专注计时","锁定 Mac",
          "音乐","上一首","播放 / 暂停","下一首","静音","降低音量","提高音量","显示桌面",
          "麦克风","摄像头","共享屏幕","免打扰","加入会议","邮件","备忘录","显示器休眠",
-         "音量","复制","进度","置顶","清空","读取音量","测试"][rawValue-1]
+         "音量","复制","进度","置顶","清空","读取音量","测试"][rawValue-Self.build.rawValue]
     }
     var symbol:String {
-        ["bolt","terminal","chevron.left.forwardslash.chevron.right","play","camera","doc.on.clipboard","moon","lock",
+        ["play","camera","doc.on.clipboard","moon","lock",
          "music.note","backward.end.fill","playpause","forward.end.fill","speaker.slash","speaker.minus","speaker.plus","desktopcomputer",
          "mic","video","rectangle.on.rectangle","bell.slash","calendar","envelope","square.and.pencil","powersleep",
-         "speaker","doc.on.doc","clock","pin","trash","speaker","checkmark"][rawValue-1]
+         "speaker","doc.on.doc","clock","pin","trash","speaker","checkmark"][rawValue-Self.build.rawValue]
     }
     var shortcutName:String? {
         switch self {
@@ -135,6 +135,13 @@ final class ControlBridge {
         shelf.add(value)
     }
     func sent(_ seq:UInt64) {if activeClips {shelf.sent(seq,at:now)}}
+    static func profile(for app:String)->Int {
+        switch app {
+        case "us.zoom.xos","com.microsoft.teams2","com.microsoft.teams","com.apple.FaceTime","com.tencent.meeting":return 2
+        case "com.apple.Music","com.spotify.client","com.apple.TV","com.apple.QuickTimePlayerX","org.videolan.vlc","com.colliderli.iina":return 1
+        default:return 0
+        }
+    }
     func state(_ base:ControlState,clipsVisible:Bool,mediaEnabled:Bool)->ControlState {
         var value=base
         guard !value.locked else{privacy();return value}
@@ -146,10 +153,7 @@ final class ControlBridge {
         if activeClips {readClip();value.previews=shelf.values}
         else if !value.clips {shelf=ClipShelf();lastPasteboard = -1}
         if value.follow {
-            let app=NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
-            if ["us.zoom.xos","com.microsoft.teams2","com.microsoft.teams","com.apple.FaceTime","com.tencent.meeting"].contains(app) {value.profile=2}
-            else if ["com.microsoft.VSCode","com.apple.Terminal","com.apple.dt.Xcode","com.openai.codex","com.googlecode.iterm2","dev.warp.Warp-Stable"].contains(app) {value.profile=0}
-            else {value.profile=1}
+            value.profile=Self.profile(for:NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
         }
         if value.enabled || mediaEnabled,let audio=OutputAudio() {
             value.volume=audio.percent ?? 255;value.muted=audio.muted ?? false
@@ -228,15 +232,6 @@ final class ControlBridge {
             run(action,"/usr/bin/shortcuts",["run",name],reply:reply);return
         }
         switch action {
-        case .work:
-            let epoch=privacyEpoch
-            launch("com.microsoft.VSCode") { [weak self] result in
-                guard let self=self,result == .ok else {reply(result);return}
-                guard epoch==self.privacyEpoch,!screenLocked() else {reply(.locked);return}
-                self.focusUntil=self.now+1500;self.launch("com.apple.Terminal",reply:reply)
-            }
-        case .terminal:launch("com.apple.Terminal",reply:reply)
-        case .code:launch("com.microsoft.VSCode",reply:reply)
         case .mail:launch("com.apple.mail",reply:reply)
         case .notes:launch("com.apple.Notes",reply:reply)
         case .music:launch("com.apple.Music",reply:reply)

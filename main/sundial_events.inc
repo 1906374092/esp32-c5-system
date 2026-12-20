@@ -35,7 +35,7 @@ static void sd_send(int id,uint32_t arg){
 static void sd_step(int step){
     if(sd_view==SD_IDLE)sd_select((sd_scene+SD_COUNT+step)%SD_COUNT);
     else if(sd_view==SD_DECK)sd_profile=(sd_profile+3+step)%3;
-    else if(sd_view==SD_KEY_EDIT&&sd_key_index>=0)sd_key_choice=(sd_key_choice+23+step)%24+1;
+    else if(sd_view==SD_KEY_EDIT&&sd_key_index>=0)sd_key_choice=qg_deck_step(sd_key_choice,step);
     else {if(step<0)sd_back();return;}
     draw();
 }
@@ -86,10 +86,10 @@ static void sd_action(int key){
     case SD_READ_ALL:for(int i=0;i<sd_n;i++)sd_notes[i].seen=true;draw();return;
     case QG_CMD_BOARD:sd_show(SD_CLIPS);return;
     case QG_CMD_MEDIA:sd_scene_open(SD_SONG_VIEW);return;
-    case QG_CMD_WORK:case QG_CMD_LOCK:case QG_CMD_BUILD:case QG_CMD_CLEAR:
+    case QG_CMD_LOCK:case QG_CMD_BUILD:case QG_CMD_CLEAR:
     case QG_CMD_SLEEP:case QG_CMD_SHARE:case SD_CLEAR_NOTES:
         sd_confirm=key;sd_show(SD_CONFIRM);return;
-    default:if(key>0&&key<=24)sd_send(key,0);return;
+    default:if(qg_shortcut(key))sd_send(key,0);return;
     }
 }
 static void sd_slide(int x,bool done){
@@ -211,7 +211,6 @@ static void sd_poll(bool clock_changed){
             static const char *messages[]={"Mac 已执行","控制权限未开启","Mac 已锁定","操作不可用","操作未完成","指令超时"};
             sd_wait=0;
             if(page==SUN){
-                if(status==QG_ACK_OK&&sd_pending_id==QG_CMD_WORK){shell_focus_select(s,25);shell_focus_start(s,now_ms);}
                 if(status)message(messages[clamp(status,0,5)]);
                 else if(sd_view==SD_DECK&&sd_ack_mark){
                     sd_success_until=now_ms+780;

@@ -1,5 +1,6 @@
 // The display task owns the state. Never wait on the Mac, network, or TF card here.
 #include "assets/sundial.h"
+#include "qg_deck.h"
 LV_FONT_DECLARE(qg_90)
 LV_FONT_DECLARE(qg_124)
 EMBED(sundial);
@@ -22,12 +23,10 @@ static lv_obj_t *sd_progress,*sd_position,*sd_ack_mark,*sd_volume_fill,*sd_volum
 static int64_t sd_success_until;
 static int sd_key_index=-1,sd_key_choice;
 static uint8_t sd_overrides[3][8];
-static const uint8_t sd_defaults[3][8]={{1,3,2,4,5,6,7,8},{10,11,12,13,5,16,6,8},{21,17,18,19,23,20,13,8}};
 typedef struct {uint32_t glyph,color;const char *title;} sd_key_t;
 static const sd_key_t sd_keys[]={
-    {SD_OFF,DIM,"不可用"},{SD_BOLT,SD_MINT,"进入工作"},{SD_TERM,SD_MINT,"终端"},
-    {SD_CODE,SD_BLUE,"VS Code"},{SD_PLAY,SD_GOLD,"运行构建"},{SD_CAMERA,SD_PURPLE,"截取区域"},
-    {SD_CLIP,SD_PINK,"剪贴板"},{SD_MOON,SD_PURPLE,"专注模式"},{SD_LOCK,SD_GOLD,"锁定 Mac"},
+    [QG_CMD_BUILD]={SD_PLAY,SD_GOLD,"运行构建"},{SD_CAMERA,SD_PURPLE,"截取区域"},
+    {SD_CLIP,SD_PINK,"剪贴板"},{SD_MOON,SD_PURPLE,"专注计时"},{SD_LOCK,SD_GOLD,"锁定 Mac"},
     {SD_MUSIC,SD_PINK,"音乐"},{SD_PREV,SD_BLUE,"上一首"},{SD_PLAY,SD_MINT,"播放"},
     {SD_NEXT,SD_BLUE,"下一首"},{SD_MUTE,SD_GOLD,"静音"},{SD_MINUS,SD_BLUE,"降低音量"},
     {SD_PLUS,SD_MINT,"提高音量"},{SD_MONITOR,SD_PURPLE,"显示桌面"},{SD_MIC,SD_MINT,"麦克风"},
@@ -47,7 +46,7 @@ static bool sd_hidden(void){return sd_locked() && (sd_prefs&SD_PRIVACY);}
 static int sd_key(int i){
     int k=sd_overrides[sd_profile][i];
     if(!k)k=companion.deck[sd_profile][i];
-    return k>0&&k<=24?k:sd_defaults[sd_profile][i];
+    return qg_shortcut(k)?k:qg_deck_defaults[sd_profile][i];
 }
 static void sd_time(char *str,size_t len){
     if(sys.rtc_valid)snprintf(str,len,"%02d:%02d",sys.local.tm_hour,sys.local.tm_min);
@@ -98,7 +97,7 @@ static void sd_init(void){
     if(qg_option_get("sd_scene",&v)&&v<SD_COUNT)sd_scene=sd_pinned=v;
     for(int i=0;i<24;i++){
         char key[10];snprintf(key,sizeof key,"deck%d",i);
-        if(qg_option_get(key,&v)&&v<=24)sd_overrides[i/8][i%8]=v;
+        if(qg_option_get(key,&v)&&qg_shortcut(v))sd_overrides[i/8][i%8]=v;
     }
 }
 static bool sd_night(void){

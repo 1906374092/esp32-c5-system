@@ -31,7 +31,12 @@ with tempfile.TemporaryDirectory(dir=sys.argv[2]) as path, socket.socket(socket.
         udp.sendto(b'QG!1 '+sid+b' 1 17 127.0.0.1 '+proof+b'\n', peer)
         s = read()
         assert s[0] == b'S' and len(s)==16 and len(s[9])==48 and int(s[4]) & 18432 == 18432
+        deck=bytes.fromhex(s[9].decode())
+        assert list(deck[:8])==[23,22,16,9,5,6,7,8] and min(deck)>=4
         challenge = s[3]
+        # Retired actions must be discarded before dispatch, without advancing the sequence.
+        for action in [1,2,3]:
+            command(20+action,action,challenge)
         command(10, 31, b'wrong')
         command(1, 8, challenge)
         assert read() == [b'R',sid,b'1',challenge,b'1']

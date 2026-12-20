@@ -44,10 +44,27 @@ import CryptoKit
         precondition(hidden[21]==0 && hidden[24] == -1 && hidden[25] == -1 && hidden[44]==0)
         let secret=SymmetricKey(size:.bits256)
         var deck=MacAction.decks
-        MacAction.assign(3,profile:0,slot:0,in:&deck)
-        precondition(deck[0].prefix(2)==[3,1] && MacAction.valid(deck))
-        MacAction.assign(30,profile:0,slot:0,in:&deck)
-        precondition(deck[0][0]==3 && ControlState.field("A中文",4)==Data("A中".utf8).hex)
+        precondition(deck[0]==[23,22,16,9,5,6,7,8] && MacAction.valid(deck))
+        precondition(MacAction.allCases.map(\.rawValue)==Array(4...31))
+        precondition(MacAction.allCases.allSatisfy{!$0.title.isEmpty && !$0.symbol.isEmpty})
+        precondition(MacAction.build.shortcutName=="栖光运行构建" && MacAction.notes.title=="备忘录")
+        let old=[[1,3,2,4,5,6,7,8],deck[1],deck[2]]
+        precondition(!MacAction.valid(old) && MacAction.migrated(old)==deck)
+        let custom=[[1,23,2,4,5,6,7,8],[3,11,11,13,5,16,6,8],deck[2]]
+        let migrated=MacAction.migrated(custom)
+        precondition(migrated[0]==[22,23,16,4,5,6,7,8] && migrated[1]==deck[1])
+        precondition(migrated[2]==deck[2] && MacAction.valid(migrated) && MacAction.migrated(migrated)==migrated)
+        precondition(MacAction.migrated([[1],deck[1]])==deck)
+        for id in [1,2,3,30] {
+            MacAction.assign(id,profile:0,slot:0,in:&deck)
+            precondition(deck==MacAction.decks)
+        }
+        MacAction.assign(22,profile:0,slot:0,in:&deck)
+        precondition(deck[0].prefix(2)==[22,23] && MacAction.valid(deck))
+        precondition(ControlBridge.profile(for:"com.apple.Notes")==0)
+        precondition(ControlBridge.profile(for:"com.spotify.client")==1)
+        precondition(ControlBridge.profile(for:"us.zoom.xos")==2)
+        precondition(ControlState.field("A中文",4)==Data("A中".utf8).hex)
         let locked=ControlState(locked:true,enabled:true,clips:true,notify:true,title:"music",artist:"artist",notice:"event",previews:["hello"])
         let payload=try locked.payload().split(separator:" ")
         precondition(payload[0]=="1" && payload.suffix(6).allSatisfy{$0=="-"})

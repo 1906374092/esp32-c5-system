@@ -112,7 +112,7 @@ static unsigned sd_active_flag(int key){
     }
 }
 static void sd_console(void){
-    static const char *profiles[]={"开发","日常","会议"};
+    static const char *profiles[]={"常用","影音","会议"};
     sd_icon(root,14,12,sd_locked()?SD_LOCK:companion.link?SD_MAC:SD_OFF,companion.link?SD_MINT:DIM);
     left(root,43,15,55,F14,WHITE,sd_channel());sd_tap(0,0,85,45,SD_OPEN+SD_CONNECTION);
     int tw=land()?55:46,tx=W/2-3*tw/2+(land()?0:9);
@@ -127,7 +127,7 @@ static void sd_console(void){
     int cols=land()?4:2,cw=(W-18)/cols,ch=(H-124)/(8/cols);
     for(int i=0;i<8;i++){
         int x=13+(i%cols)*cw,y=48+i/cols*ch,k=sd_key(i);
-        bool active_key=companion.flags&sd_active_flag(k),accent=active_key||k==1;
+        bool active_key=companion.flags&sd_active_flag(k),accent=active_key||(sd_profile==0&&i==0);
         int c=accent?INK:sd_keys[k].color;
         lv_obj_t *b=box(root,x,y,cw-8,ch-8,17,accent?sd_keys[k].color:0x233249,255);
         sd_icon(b,(cw-8)/2-12,(ch-8)/2-26,k==QG_CMD_PLAY&&active_key?SD_PAUSE:sd_keys[k].glyph,c);
@@ -187,7 +187,7 @@ static void sd_row(int i,int icon,int tint,const char *title,const char *detail,
 static void sd_modal(void){
     if(sd_view==SD_OPTIONS){
         sd_header("智能待机");
-        sd_row(0,SD_AUTO,SD_MINT,"智能切换场景","跟随音乐和工作状态",SD_TOGGLE+1,sd_prefs&1,4);
+        sd_row(0,SD_AUTO,SD_MINT,"智能切换场景","跟随音乐和 Codex 状态",SD_TOGGLE+1,sd_prefs&1,4);
         sd_row(1,SD_BOLT,SD_GOLD,"接电时常亮",s->prefs.sleep_s?"按熄屏时间进入待机":"桌面闲置两分钟后待机",SD_TOGGLE+2,sd_prefs&2,4);
         sd_row(2,SD_MOON,SD_PURPLE,"夜间低亮","22:00 至 07:00",SD_TOGGLE+4,sd_prefs&4,4);
         sd_row(3,SD_LOCK,SD_BLUE,"锁屏隐藏详情","隐藏个人日程和通知",SD_TOGGLE+8,sd_prefs&8,4);

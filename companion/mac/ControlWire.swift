@@ -2,16 +2,37 @@ import Foundation
 import CryptoKit
 
 enum MacAction: Int, CaseIterable {
-    case work=1, terminal, code, build, capture, clipboard, focus, lock
+    // IDs 1–3 are retired. Keep all later wire IDs stable across upgrades.
+    case build=4, capture, clipboard, focus, lock
     case music, previous, play, next, mute, softer, louder, desktop
     case mic, camera, share, quiet, join, mail, notes, sleep
     case setVolume, copyClip, seek, pinClip, clearClips, readVolume, ping
-    static let decks = [[1,3,2,4,5,6,7,8],[10,11,12,13,5,16,6,8],[21,17,18,19,23,20,13,8]]
+    static let assignable = build.rawValue...sleep.rawValue
+    static let decks = [[23,22,16,9,5,6,7,8],[10,11,12,13,5,16,6,8],[21,17,18,19,23,20,13,8]]
     static func valid(_ decks:[[Int]]) -> Bool {
-        decks.count==3 && decks.allSatisfy { $0.count==8 && Set($0).count==8 && $0.allSatisfy { (1...24).contains($0) } }
+        decks.count==3 && decks.allSatisfy { $0.count==8 && Set($0).count==8 && $0.allSatisfy { assignable.contains($0) } }
+    }
+    static func migrated(_ saved:[[Int]]) -> [[Int]] {
+        decks.indices.map { profile in
+            let defaults=decks[profile]
+            guard saved.indices.contains(profile),saved[profile].count==defaults.count else {return defaults}
+            var row=saved[profile]
+            if profile==0 && row==[1,3,2,4,5,6,7,8] {return defaults}
+            // Reserve surviving custom slots before filling gaps with unused defaults.
+            var used=Set<Int>()
+            for i in row.indices {
+                if !assignable.contains(row[i]) || !used.insert(row[i]).inserted {row[i]=0}
+            }
+            var replacements=defaults.filter { !used.contains($0) }.makeIterator()
+            for i in row.indices where row[i]==0 {
+                guard let id=replacements.next() else {return defaults}
+                row[i]=id
+            }
+            return row
+        }
     }
     static func assign(_ id:Int, profile:Int, slot:Int, in decks:inout [[Int]]) {
-        guard valid(decks), (1...24).contains(id), (0..<3).contains(profile), (0..<8).contains(slot) else { return }
+        guard valid(decks), assignable.contains(id), (0..<3).contains(profile), (0..<8).contains(slot) else { return }
         if let old=decks[profile].firstIndex(of:id) { decks[profile].swapAt(old,slot) }
         else { decks[profile][slot]=id }
     }

@@ -60,7 +60,10 @@ final class Companion: ObservableObject {
         allowPlaying=defaults.bool(forKey:"playing")
         followApp=defaults.bool(forKey:"followApp")
         profile=max(0,min(2,defaults.integer(forKey:"controlProfile")))
-        if let saved=defaults.array(forKey:"controlDecks") as? [[Int]],MacAction.valid(saved){decks=saved}
+        if let saved=defaults.array(forKey:"controlDecks") as? [[Int]] {
+            decks=MacAction.migrated(saved)
+            if decks != saved {defaults.set(decks,forKey:"controlDecks")}
+        }
         paused = defaults.bool(forKey:"paused")
         address = defaults.string(forKey:"address") ?? ""
         locked = screenLocked()

@@ -15,13 +15,15 @@ void qg_link_finish(bool displayed);
 
 // QGX1. Commands are fixed numeric actions, never arbitrary strings.
 enum {
-    QG_CMD_WORK=1, QG_CMD_TERM, QG_CMD_CODE, QG_CMD_BUILD, QG_CMD_SHOT,
+    // IDs 1-3 are retired. Never reuse a command sent by older firmware.
+    QG_CMD_BUILD=4, QG_CMD_SHOT,
     QG_CMD_BOARD, QG_CMD_FOCUS, QG_CMD_LOCK, QG_CMD_MEDIA, QG_CMD_PREV,
     QG_CMD_PLAY, QG_CMD_NEXT, QG_CMD_MUTE, QG_CMD_LOWER, QG_CMD_LOUDER,
     QG_CMD_SHOW, QG_CMD_MIC, QG_CMD_CAM, QG_CMD_SHARE, QG_CMD_DND, QG_CMD_JOIN,
     QG_CMD_MAIL, QG_CMD_NOTES, QG_CMD_SLEEP, QG_CMD_VOLUME, QG_CMD_CLIP,
     QG_CMD_SEEK, QG_CMD_PIN, QG_CMD_CLEAR, QG_CMD_PROBE, QG_CMD_PING
 };
+static inline bool qg_shortcut(int id){return id>=QG_CMD_BUILD && id<=QG_CMD_SLEEP;}
 enum {
     QG_LOCKED=1, QG_CONTROL=2, QG_CLIPS=4, QG_NOTIFY=8, QG_PLAYING=16,
     QG_MIC=32, QG_CAM=64, QG_SHARE=128, QG_DND=256, QG_MEETING=512,

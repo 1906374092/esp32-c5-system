@@ -96,7 +96,7 @@ private struct LinkPanel: View {
     private var dashboard:some View {
         VStack(alignment:.leading,spacing:10){
             row("cpu","Mac 系统指标",\.allowMac,.blue)
-            row("terminal","本机 Codex 任务事件",\.allowEvents,.teal)
+            row("waveform.path.ecg","本机 Codex 任务事件",\.allowEvents,.teal)
             row("speedometer","Codex 账户额度",\.allowLimits,.purple)
             if model.allowEvents || model.allowLimits {
                 Text(model.codexStatus).font(.callout).foregroundStyle(.secondary).lineLimit(3)
@@ -124,16 +124,16 @@ private struct LinkPanel: View {
     private var keys:some View {
         VStack(alignment:.leading,spacing:10){
             Picker("快捷台",selection:Binding(get:{model.profile},set:{model.profile=$0;model.controlPreferences()})){
-                Text("开发").tag(0)
-                Text("日常").tag(1)
+                Text("常用").tag(0)
+                Text("影音").tag(1)
                 Text("会议").tag(2)
             }.pickerStyle(.segmented).labelsHidden()
             LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:8){
                 ForEach(0..<8,id:\.self){ index in
                     let id=model.decks[model.profile][index]
-                    let current=MacAction(rawValue:id) ?? .terminal
+                    let current=MacAction(rawValue:id) ?? .notes
                     Menu {
-                        ForEach(1...24,id:\.self){ item in
+                        ForEach(MacAction.assignable,id:\.self){ item in
                             if let command=MacAction(rawValue:item){
                                 Button{model.assign(item,to:index)}label:{
                                     Label(command.title,systemImage:id==item ? "checkmark":command.symbol)

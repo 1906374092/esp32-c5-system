@@ -1,6 +1,6 @@
 #pragma once
 // Wire parsing after authenticated decryption. Shared with the host-side tests.
-#include "qg_link.h"
+#include "qg_deck.h"
 #include <string.h>
 
 enum { QG_BENCH=2048, QG_BENCH_PING=16384 };
@@ -99,6 +99,7 @@ static bool qg_parse_control(char *p,const char *sid,qg_control_frame_t *out)
             if(!id || id>QG_CMD_SLEEP || (seen&(1U<<id)))return false;
             seen|=1U<<id;
         }
+        qg_deck_migrate(i,s->deck[i]);
     }
     if(n&QG_LOCKED){s->flags=QG_LOCKED;s->volume=255;return true;}
     s->flags=(uint32_t)n;
@@ -119,7 +120,7 @@ static bool qg_control_arg(const qg_link_state_t *s,uint8_t id,uint32_t *arg,uin
 #ifdef QG_PULSE_TEST
     if(s->flags&QG_BENCH)return !*arg && id==((s->flags&QG_BENCH_PING)?QG_CMD_PING:QG_CMD_PROBE);
 #endif
-    if(!(s->flags&QG_CONTROL) || !id || id>QG_CMD_CLEAR)return false;
+    if(!(s->flags&QG_CONTROL) || id<QG_CMD_BUILD || id>QG_CMD_CLEAR)return false;
     switch(id){
     case QG_CMD_VOLUME:return *arg<=100;
     case QG_CMD_SEEK:return s->dur && *arg<=s->dur;
